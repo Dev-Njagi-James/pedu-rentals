@@ -52,7 +52,7 @@ export default function ListerNav({
 }) {
   const [active, setActive] = useState(defaultTab);
   const [sidebarHovered, setSidebarHovered] = useState(false);
-  const { count: notificationCount } = useNotifications();
+  const { sections } = useNotifications();
 
   const currentActive = controlledTab ?? active;
 
@@ -79,10 +79,11 @@ export default function ListerNav({
         {/* main tabs */}
         <nav className={styles.nav} aria-label="Main navigation">
           {TABS.map(({ id, label, iconName }) => {
-            const isInbox = id === "inbox";
-            const showBadge = isInbox && notificationCount > 0;
-            const badgeCount = notificationCount > 9 ? "9+" : notificationCount;
-            const ariaLabel = showBadge ? `${label}, ${notificationCount} unread` : label;
+            const section = id === "inbox" ? "inbox" : id;
+            const count = sections[section] ?? 0;
+            const showBadge = count > 0;
+            const badgeCount = count > 9 ? "9+" : count;
+            const ariaLabel = showBadge ? `${label}, ${count} unread` : label;
             return (
               <button
                 key={id}

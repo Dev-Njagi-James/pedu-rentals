@@ -1,5 +1,6 @@
 import Ably from "ably";
 import crypto from "crypto";
+import { resolveRole, resolveIdentity } from "@/lib/auth/session";
 
 let _ablyRest = null;
 function getAblyRestClient() {
@@ -13,12 +14,26 @@ export async function GET() {
   try {
     const ably = getAblyRestClient();
 
+    const capabilities = {
+      "listings:feed": ["subscribe"],
+      "listing:*": ["subscribe"],
+    };
+
+    const { clerkUserId, role } = await resolveRole();
+    if (clerkUserId) {
+      if (role === "admin") {
+        capabilities["notify:admin"] = ["subscribe"];
+      } else if (role === "lister") {
+        const { user } = await resolveIdentity();
+        if (user?.id) {
+          capabilities[`notify:${String(user.id)}`] = ["subscribe"];
+        }
+      }
+    }
+
     const tokenRequest = await ably.auth.createTokenRequest({
       clientId: `anon-${crypto.randomUUID()}`,
-      capability: JSON.stringify({
-        "listings:feed": ["subscribe"],
-        "listing:*": ["subscribe"],
-      }),
+      capability: JSON.stringify(capabilities),
       ttl: 60 * 60 * 1000, // 1 hour
     });
 

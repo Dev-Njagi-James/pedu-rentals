@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRefresh } from "@/components/RefreshProvider";
 import MonthRangePicker from "./MonthRangePicker"; // adjust path to where it actually lives
 import {
   getAdminCache,
@@ -19,6 +20,7 @@ const TX_TTL_MS = 60 * 1000;
 const EAT_MS = 3 * 3600 * 1000;
 
 export default function TransactionsDashboard() {
+  const { tick } = useRefresh();
   const cachedTx = getAdminCache(CACHE_KEY)?.data;
   const [summary, setSummary] = useState(cachedTx?.summary ?? null);
   const [series, setSeries] = useState(cachedTx?.series ?? []);
@@ -91,7 +93,7 @@ export default function TransactionsDashboard() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [tick]);
 
   useEffect(() => {
     if (activeBar === null) return;

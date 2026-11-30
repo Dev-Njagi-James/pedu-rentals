@@ -1,29 +1,32 @@
-import React, { useState } from "react";
-import "../css/account.css";
+"use client";
 
-const iconPaths = {
-  device: (
+import { useState, useCallback, useEffect } from "react";
+import { useRefresh } from "@/components/RefreshProvider";
+import { useUser } from "@clerk/nextjs";
+import { toast } from "sonner";
+import styles from "../css/account.module.css";
+import Avatar from "@/components/Avatar";
+import UsageWidget from "./UsageWidget";
+
+const ICON_PATHS = {
+  edit: (
     <>
-      <rect x="3" y="4" width="18" height="13" rx="1.5" />
-      <path d="M8 20h8M12 17v3" />
+      <circle cx="9.5" cy="7.5" r="3.5" />
+      <path d="M3 20c.3-3.3 2.8-5.5 6.5-5.5 1 0 1.9.2 2.8.5" />
+      <path d="M13.5 20.5l.7-3.2 6-6a1.7 1.7 0 0 1 2.4 2.4l-6 6z" />
+    </>
+  ),
+  save: (
+    <>
+      <rect x="4" y="4.5" width="14" height="17" rx="2.5" />
+      <path d="M8 2.5v4M14 2.5v4M8 11h6M8 15h3" />
+      <path d="m13.5 17.5 2 2 4-4.5" />
     </>
   ),
   user: (
     <>
       <circle cx="12" cy="8" r="3.2" />
       <path d="M5 20c.5-3.2 2.8-5 7-5s6.5 1.8 7 5" />
-    </>
-  ),
-  mail: (
-    <>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="m4 7 8 6 8-6" />
-    </>
-  ),
-  phone: (
-    <>
-      <rect x="7" y="2.5" width="10" height="19" rx="2" />
-      <path d="M10 18.5h4" />
     </>
   ),
   lock: (
@@ -38,90 +41,25 @@ const iconPaths = {
       <path d="m11 12 9-9m-3 3 3 3m-6 0 3 3" />
     </>
   ),
-  link: (
-    <>
-      <path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.2 1.2" />
-      <path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.2-1.2" />
-    </>
-  ),
-  file: (
+  storage: (
     <>
       <path d="M6 2.5h8l4 4V21H6z" />
       <path d="M14 2.5v5h5M9 12h6M9 16h6" />
     </>
   ),
-  history: (
+  toggleOn: (
     <>
-      <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
-      <path d="M3 3v5h5M12 7v5l3 2" />
-    </>
-  ),
-  bell: (
-    <>
-      <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
-    </>
-  ),
-  phoneDevice: (
-    <>
-      <rect x="7" y="2" width="10" height="20" rx="2" />
-      <path d="M11 18.5h2" />
-    </>
-  ),
-  check: (
-    <>
-      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="10" />
       <path d="m8 12 2.5 2.5L16 9" />
     </>
   ),
-  download: (
-    <>
-      <path d="M12 3v12m-5-5 5 5 5-5" />
-      <path d="M4 17v4h16v-4" />
-    </>
+  toggleOff: (
+    <circle cx="12" cy="12" r="10" />
   ),
-  terminal: (
+  alert: (
     <>
-      <path d="m4 7 5 5-5 5M12 17h8" />
-      <rect x="2.5" y="3" width="19" height="18" rx="2" />
-    </>
-  ),
-  sliders: (
-    <>
-      <path d="M4 6h16M4 12h16M4 18h16" />
-      <circle cx="9" cy="6" r="2" />
-      <circle cx="15" cy="12" r="2" />
-      <circle cx="8" cy="18" r="2" />
-    </>
-  ),
-  camera: (
-    <>
-      <path d="M4 7h3l1.5-2h7L17 7h3v12H4z" />
-      <circle cx="12" cy="13" r="3.5" />
-    </>
-  ),
-  trash: (
-    <>
-      <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
-    </>
-  ),
-  eyeOff: (
-    <>
-      <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
-      <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.5 9 7-.2 1-1.1 2.4-2.5 3.6M6.2 6.2C4 7.6 2.6 9.5 2 12c.3 1.3 1.4 3.1 3.4 4.5A11 11 0 0 0 12 19c1.3 0 2.5-.3 3.5-.8" />
-    </>
-  ),
-  copy: (
-    <>
-      <rect x="8" y="8" width="12" height="13" rx="2" />
-      <path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2" />
-    </>
-  ),
-  star: (
-    <path d="m12 2.5 3 6.1 6.7 1-4.9 4.8 1.2 6.7-6-3.2-6 3.2 1.1-6.7-4.8-4.8 6.7-1z" />
-  ),
-  thumb: (
-    <>
-      <path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 10l5-8c2 0 3 1.5 2 4l-1 3h6a2 2 0 0 1 2 2l-1 8a2 2 0 0 1-2 2H7" />
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      <path d="M12 9v4M12 17h.01" />
     </>
   ),
 };
@@ -130,261 +68,394 @@ function Icon({ name, size = 18, className = "" }) {
   return (
     <svg
       aria-hidden="true"
-      className={`dashboard-icon ${className}`}
+      className={`${styles.adminIcon} ${className}`}
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth={1.7}
       strokeLinecap="round"
-      strokeLinejoin="round">
-      {iconPaths[name] || iconPaths.file}
+      strokeLinejoin="round"
+    >
+      {ICON_PATHS[name] || ICON_PATHS.key}
     </svg>
   );
 }
 
-function CardHeader({ icon, title, trailing }) {
+function SectionHeader({ title, description, children }) {
   return (
-    <div className="card-header">
-      <div className="card-title">
-        <h2>{title}</h2>
+    <div className={styles.sectionHeader}>
+      <div>
+        <h2 className={styles.sectionTitle}>{title}</h2>
+        {description && <p className={styles.sectionDesc}>{description}</p>}
       </div>
-      {trailing ? <div className="card-trailing">{trailing}</div> : null}
+      {children && <div className={styles.sectionActions}>{children}</div>}
     </div>
   );
 }
 
-function CredentialCard({ title, value, badge }) {
+function InputField({ label, children, error, fullWidth = false }) {
   return (
-    <div className="credential-card">
-      <div className="credential-heading">
-        <span className="credential-name">
-          {title}
-        </span>
-        {badge ? <span className="credential-badge">{badge}</span> : null}
-      </div>
-      <div className="credential-value">
-        <code>{value}</code>
-        <button
-          className="icon-button"
-          type="button"
-          aria-label={`Copy ${title}`}>
-          <Icon name="eyeOff" size={16} />
-        </button>
+    <label className={`${styles.inputField} ${fullWidth ? styles.fullWidth : ""}`}>
+      <span className={styles.inputLabel}>{label}</span>
+      <div className={styles.inputWrap}>{children}</div>
+      {error && <span className={styles.fieldError}>{error}</span>}
+    </label>
+  );
+}
+
+function ConfirmDialog({ isOpen, title, message, onConfirm, onCancel, confirmLabel = "Confirm", variant = "danger" }) {
+  if (!isOpen) return null;
+  return (
+    <div className={styles.overlay} onClick={onCancel}>
+      <div className={styles.dialog} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <h3 className={styles.dialogTitle}>{title}</h3>
+        <p className={styles.dialogMessage}>{message}</p>
+        <div className={styles.dialogActions}>
+          <button type="button" className={styles.btnSecondary} onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="button" className={`${styles.btnPrimary} ${styles[variant]}`} onClick={onConfirm}>
+            {confirmLabel}
+          </button>
+        </div>
       </div>
     </div>
   );
 }
 
-function ActivityItem({ icon, tone = "", title, detail }) {
+function PasswordDialog({ isOpen, requireCurrent, onClose, onSubmit }) {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (saving) return;
+    if (requireCurrent && !current) return setError("Enter your old password");
+    if (next.length < 8) return setError("New password must be at least 8 characters");
+    if (next !== confirm) return setError("Passwords do not match");
+    setError("");
+    setSaving(true);
+    try {
+      await onSubmit({ currentPassword: current, newPassword: next });
+    } catch (err) {
+      setError(err?.errors?.[0]?.longMessage || err?.message || "Failed to update password");
+      setSaving(false);
+    }
+  };
+
   return (
-    <li className="activity-item">
-      <span className={`activity-icon ${tone}`}>
-        <Icon name={icon} size={17} />
-      </span>
-      <span className="activity-copy">
-        <strong>{title}</strong>
-        <small>{detail}</small>
-      </span>
-    </li>
+    <div className={styles.overlay} onClick={saving ? undefined : onClose}>
+      <form
+        className={styles.dialog}
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={handleSubmit}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pw-title">
+        <h3 id="pw-title" className={styles.dialogTitle}>Authentication Change</h3>
+        <div className={styles.dialogForm}>
+          {requireCurrent && (
+            <InputField label="Old password">
+              <input type="password" className={styles.input} value={current}
+                onChange={(e) => { setCurrent(e.target.value); setError(""); }}
+                autoComplete="current-password" autoFocus disabled={saving} />
+            </InputField>
+          )}
+          <InputField label="New password">
+            <input type="password" className={styles.input} value={next}
+              onChange={(e) => { setNext(e.target.value); setError(""); }}
+              autoComplete="new-password" disabled={saving} />
+          </InputField>
+          <InputField label="Confirm password">
+            <input type="password" className={styles.input} value={confirm}
+              onChange={(e) => { setConfirm(e.target.value); setError(""); }}
+              autoComplete="new-password" disabled={saving} />
+          </InputField>
+          {error && <span className={styles.dialogError}>{error}</span>}
+        </div>
+        <div className={styles.dialogActions}>
+          <button type="button" className={styles.btnSecondary} onClick={onClose} disabled={saving}>
+            Cancel
+          </button>
+          <button type="submit" className={`${styles.btnPrimary} ${styles.primary}`} disabled={saving}>
+            {saving ? "Saving..." : "Submit"}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }
 
-export default function AccountSecurityDashboard({ onUpdatePassword }) {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+function formatDuration(minutes) {
+  if (minutes % 1440 === 0) {
+    const d = minutes / 1440;
+    return d === 1 ? "24 hours" : `${d} days`;
+  }
+  if (minutes % 60 === 0) return `${minutes / 60} hours`;
+  return `${minutes} min`;
+}
 
-  function handleSubmit(event) {
-    event.preventDefault();
-    onUpdatePassword?.({ username, password });
-    setPassword("");
+function formatPrice(kes) {
+  return kes === 0 ? "Free" : `KES ${kes.toLocaleString()}`;
+}
+
+function Toggle({ on, onClick, label, disabled = false }) {
+  return (
+    <button
+      type="button"
+      className={`${styles.toggle} ${on ? styles.toggleOn : styles.toggleOff}`}
+      onClick={onClick}
+      aria-pressed={on}
+      aria-label={label}
+      disabled={disabled}>
+      <span className={styles.toggleThumb} />
+    </button>
+  );
+}
+
+export default function AccountSecurityDashboard() {
+  const { user, isLoaded } = useUser();
+  const { tick } = useRefresh();
+  const [pwOpen, setPwOpen] = useState(false);
+  const passwordEnabled = user?.passwordEnabled ?? true;
+
+  const handleChangePassword = useCallback(
+    async ({ currentPassword, newPassword }) => {
+      if (!user) throw new Error("User not loaded");
+      const args = passwordEnabled
+        ? { currentPassword, newPassword, signOutOfOtherSessions: true }
+        : { newPassword };
+      await user.updatePassword(args);
+      toast.success("Password updated");
+      setPwOpen(false);
+    },
+    [passwordEnabled, user],
+  );
+
+  // Feature toggles state
+  const [featureToggles, setFeatureToggles] = useState({
+    userPaymentAccess: false,
+  });
+  const [showPaymentAccessConfirm, setShowPaymentAccessConfirm] = useState(false);
+  const [pendingPlanId, setPendingPlanId] = useState(null);
+
+  const [plans, setPlans] = useState([]);
+  const [configLoading, setConfigLoading] = useState(true);
+  const [configBusy, setConfigBusy] = useState(false);
+
+  const applyConfig = useCallback((cfg) => {
+    setFeatureToggles((prev) => ({ ...prev, userPaymentAccess: !!cfg.gate?.enabled }));
+    setPlans(cfg.plans || []);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/v1/admin/access-config", { cache: "no-store" });
+        if (!res.ok) throw new Error("Failed to load access settings");
+        if (!cancelled) applyConfig(await res.json());
+      } catch (err) {
+        if (!cancelled) toast.error(err.message);
+      } finally {
+        if (!cancelled) setConfigLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [applyConfig, tick]);
+
+  const patchConfig = useCallback(async (body) => {
+    if (configBusy) return false;
+    setConfigBusy(true);
+    try {
+      const res = await fetch("/api/v1/admin/access-config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Update failed");
+        return false;
+      }
+      applyConfig(data);
+      return true;
+    } catch {
+      toast.error("Update failed");
+      return false;
+    } finally {
+      setConfigBusy(false);
+    }
+  }, [applyConfig, configBusy]);
+
+  const handleTogglePlan = useCallback((plan) => {
+    if (plan.is_active) return;
+    if (plan.price_kes > 0) {
+      setPendingPlanId(plan.plan_id);
+      setShowPaymentAccessConfirm(true);
+    } else {
+      patchConfig({ activePlanId: plan.plan_id });
+    }
+  }, [patchConfig]);
+
+  // Display name, email, username from Clerk
+  const displayName = user?.fullName || user?.firstName || "Admin Account";
+  const email = user?.primaryEmailAddress?.emailAddress || "";
+  const hasImage = user?.hasImage || false;
+  const imageUrl = hasImage ? user?.imageUrl : null;
+  const clerkUsername = user?.username || null;
+  const handle = clerkUsername || user?.firstName?.toLowerCase() || null;
+
+  const handleTogglePaymentAccess = useCallback((value) => {
+    if (value) {
+      setPendingPlanId(null);
+      setShowPaymentAccessConfirm(true);
+    } else {
+      patchConfig({ gate: false });
+    }
+  }, [patchConfig]);
+
+  const handleConfirmPaymentAccess = useCallback(async () => {
+    await patchConfig(pendingPlanId ? { activePlanId: pendingPlanId } : { gate: true });
+    setShowPaymentAccessConfirm(false);
+    setPendingPlanId(null);
+  }, [patchConfig, pendingPlanId]);
+
+  const handleCancelPaymentAccess = useCallback(() => {
+    setShowPaymentAccessConfirm(false);
+    setPendingPlanId(null);
+  }, []);
+
+  if (!isLoaded) {
+    return (
+      <div className={styles.skeleton}>
+        <div className={styles.skeletonHeader}>
+          <div className={styles.skeletonAvatar} />
+          <div className={styles.skeletonText} />
+          <div className={styles.skeletonTextShort} />
+        </div>
+        <div className={styles.skeletonSection} />
+        <div className={styles.skeletonSection} />
+        <div className={styles.skeletonSection} />
+      </div>
+    );
   }
 
   return (
-    <div className="account-dashboard-shell">
-      <main className="dashboard-frame">
-        <div className="dashboard-intro">
-          <h1>Admin Account &amp; Security Settings</h1>
-          <p>
-            Manage your personal administrator identity, credentials, active
-            session keys, and platform notification hooks.
-          </p>
+    <div className={styles.page}>
+      {/* ── Header ── */}
+      <header className={styles.header}>
+        <div className={styles.headerAvatar}>
+          <Avatar
+            imageUrl={imageUrl}
+            name={displayName}
+            size={80}
+            className={styles.avatar}
+          />
         </div>
+        <div className={styles.headerInfo}>
+          <h1 className={styles.displayName}>Admin Account</h1>
+          {email && <p className={styles.email}>{email}</p>}
+          {handle && <p className={styles.username}>@{handle}</p>}
+        </div>
+        <button
+          type="button"
+          className={styles.editBtn}
+          onClick={() => setPwOpen(true)}
+          aria-label="Change password">
+          <Icon name="edit" size={20} />
+        </button>
+      </header>
 
-        <div className="dashboard-grid">
-          <div className="main-column">
-            <section className="dashboard-card profile-card">
-              <CardHeader
-                title="Personal Administrator Identity"
-                trailing={<span className="text-action">View Details ↗</span>}
-              />
-              <div className="profile-banner">
-                <div className="avatar">
-                  P<span className="online-dot" />
-                </div>
-                <div className="profile-name">
-                  <strong>Pedu Rentals</strong>
-                  <span>
-                    <Icon name="check" size={14} /> Full System Access
-                  </span>
-                </div>
-                <div className="profile-actions">
-                  <button type="button">
-                    <Icon name="camera" size={16} />
-                    Change Photo
-                  </button>
-                  <button type="button">
-                    <Icon name="trash" size={16} />
-                    Remove
-                  </button>
-                </div>
+      {/* ── Storage Plan ── */}
+      <section className={`${styles.section} ${styles.sectionFlat}`}>
+        <SectionHeader
+          title="Storage plan"
+          description="Your platform storage allowance, current usage, and billing period. Storage is managed by Stravon Tech Labs; contact us to change your plan."
+        />
+        <div className={styles.storageWidget}>
+          <UsageWidget />
+        </div>
+      </section>
+
+      {/* ── Feature Activation ── */}
+      <section className={styles.section}>
+        <SectionHeader title="Feature Activation" />
+
+        <ul className={styles.featureList}>
+          {[{ key: "userPaymentAccess", label: "User Payment Access" }].map(
+            (feature) => (
+              <li key={feature.key} className={styles.featureRow}>
+                <span className={styles.featureLabel}>{feature.label}</span>
+                <Toggle
+                  on={featureToggles[feature.key]}
+                  onClick={() =>
+                    handleTogglePaymentAccess(!featureToggles[feature.key])
+                  }
+                  label={`Toggle ${feature.label}`}
+                  disabled={configLoading || configBusy}
+                />
+              </li>
+            ),
+          )}
+        </ul>
+      </section>
+
+      {/* ── Access Plans ── */}
+      <section className={styles.section}>
+        <SectionHeader title="Access Plans" />
+        <p className={styles.planNote}>
+          The active plan sets whether users pay. A paid plan turns User Payment
+          Access on; the free plan turns it off.
+        </p>
+        <ul className={styles.featureList}>
+          {plans.map((plan) => (
+            <li key={plan.plan_id} className={styles.featureRow}>
+              <div className={styles.planInfo}>
+                <span className={styles.featureLabel}>{plan.plan_name}</span>
+                <span className={styles.planMeta}>
+                  {formatDuration(plan.duration_minutes)} ·{" "}
+                  {formatPrice(plan.price_kes)}
+                </span>
               </div>
-              <div className="profile-fields">
-                <label className="detail-field">
-                  <span>Username</span>
-                  <div>
-                    <Icon name="user" />
-                    Pedu Rentals
-                  </div>
-                </label>
-                <label className="detail-field">
-                  <span>Email</span>
-                  <div>
-                    <Icon name="mail" />
-                    admin@example.com
-                  </div>
-                </label>
-                <label className="detail-field">
-                  <span>Phone Number</span>
-                  <div>
-                    <Icon name="phone" />
-                    +254 700 000 000
-                  </div>
-                </label>
-              </div>
-            </section>
-
-            <section className="dashboard-card security-card">
-              <CardHeader
-                icon="key"
-                title="Authentication & Cryptographic Passkey"
-              />
-              <form className="security-form" onSubmit={handleSubmit}>
-                <label className="form-field">
-                  <span>Username</span>
-                  <div className="input-wrap">
-                    <Icon name="user" />
-                    <input
-                      autoComplete="username"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder="Enter username"
-                    />
-                  </div>
-                </label>
-                <label className="form-field">
-                  <span>Password</span>
-                  <div className="input-wrap">
-                    <Icon name="lock" />
-                    <input
-                      type="password"
-                      autoComplete="new-password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter password"
-                    />
-                  </div>
-                </label>
-                <div className="security-submit">
-                  <button className="update-button" type="submit">
-                    Update Password
-                  </button>
-                </div>
-              </form>
-            </section>
-
-            <section className="dashboard-card api-card">
-              <CardHeader
-                icon="link"
-                title="Platform API Keys & Gateway Secrets"
-                trailing={
-                  <span className="section-label">STAGING / PRODUCTION</span>
+              <Toggle
+                on={plan.is_active}
+                onClick={() => handleTogglePlan(plan)}
+                label={
+                  plan.is_active
+                    ? `${plan.plan_name} plan is active`
+                    : `Switch to ${plan.plan_name} plan`
                 }
+                disabled={configLoading || configBusy || plan.is_active}
               />
-              <CredentialCard
-                title="Clark Master Admin Secret Key"
-                value="ck_live_demo_••••••••••••••••••••••••••••••••"
-                badge="Environment: Demo"
-              />
-              <CredentialCard
-                title="M-Pesa Daraja B2C / C2B Consumer Key & Shortcode"
-                value="daraja_demo_key_••••••••••••••••••••••••••••"
-                badge="Shortcode: Demo"
-              />
-            </section>
-          </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-          <aside className="side-column">
-            <section className="dashboard-card side-card log-card">
-              <CardHeader
-                icon="history"
-                title="Admin Action Log"
-                trailing={<span className="section-label">Today</span>}
-              />
-              <ul className="activity-list">
-                <ActivityItem
-                  icon="check"
-                  tone="success"
-                  title="Listing MFD-031 approved"
-                  detail="Kilimani 2nd Executive · 14:28 EAT"
-                />
-                <ActivityItem
-                  icon="download"
-                  title="Quarterly Tax CSV exported"
-                  detail="Revenue aggregate report · 11:45 EAT"
-                />
-                <ActivityItem
-                  icon="file"
-                  tone="warning"
-                  title="Re-generated Daraja staging secret"
-                  detail="Manual key rotate · Oct 26, 2024"
-                />
-                <ActivityItem
-                  icon="terminal"
-                  title="Console session initialized"
-                  detail="IP 102.64.212.18 · Oct 26, 2024"
-                />
-              </ul>
-              <button type="button" className="audit-link">
-                View Complete Security Audit History →
-              </button>
-            </section>
-
-            <section className="dashboard-card side-card alerts-card">
-              <CardHeader
-                icon="bell"
-                title="Emergency Alerts"
-                trailing={<Icon name="sliders" size={17} />}
-              />
-              <ul className="alert-list">
-                <li>
-                  Failed M-Pesa Dispatches (&gt; KES 50K)
-                  <span className="alert-check">✓</span>
-                </li>
-                <li>
-                  New Landlord Onboarding KYC
-                  <span className="alert-check">✓</span>
-                </li>
-                <li>
-                  Suspicious High Velocity Requests
-                  <span className="alert-check">✓</span>
-                </li>
-              </ul>
-            </section>
-          </aside>
-        </div>
-      </main>
+      {/* Confirm dialog for payment access */}
+      <PasswordDialog
+        isOpen={pwOpen}
+        requireCurrent={passwordEnabled}
+        onClose={() => setPwOpen(false)}
+        onSubmit={handleChangePassword}
+      />
+      <ConfirmDialog
+        isOpen={showPaymentAccessConfirm}
+        title="Enable User Payment Access?"
+        message="Users will be charged for contact access using this plan. Continue?"
+        onConfirm={handleConfirmPaymentAccess}
+        onCancel={handleCancelPaymentAccess}
+        confirmLabel="Enable"
+        variant="danger"
+      />
     </div>
   );
 }

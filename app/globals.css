@@ -6,8 +6,12 @@
   --darkSecondary: #dea806;
   --secondary: #ffbf00;
   --accent: #0a7cff;
-  --foreground: #111827;
-  --page-top-offset: 64px;
+--foreground: #111827;
+--page-top-offset: 64px;
+--admin-line: #e2e8f0;
+--admin-panel: #ffffff;
+--admin-primary: #3b82f6;
+--admin-ink: #0f172a;
 }
 
 html,

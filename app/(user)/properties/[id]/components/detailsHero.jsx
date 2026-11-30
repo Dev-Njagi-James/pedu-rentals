@@ -17,6 +17,7 @@ import {
 } from "@/lib/contact/fetchContact";
 import { useContactAccess, activateWithToast } from "@/lib/contact/accessStore";
 import { useIsAdmin } from "@/lib/auth/useIsAdmin";
+import Avatar from "@/components/Avatar";
 
 function convertToEmbedUrl(url) {
   if (!url) return null;
@@ -123,7 +124,13 @@ export default function PropertyDetails({ listing }) {
   } = listing;
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [videoError, setVideoError] = useState(false);
   const [reviews, setReviews] = useState([]);
+
+  // Reset video error when active media changes
+  useEffect(() => {
+    setVideoError(false);
+  }, [activeIndex]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [reviewsError, setReviewsError] = useState(null);
   const [newReview, setNewReview] = useState("");
@@ -462,14 +469,30 @@ export default function PropertyDetails({ listing }) {
         <div className={styles.mainViewer}>
           {active ? (
             active.video_url ? (
-              <video
-                key={active.video_url}
-                className={styles.mainMedia}
-                src={active.video_url}
-                poster={active.image_url ?? undefined}
-                controls
-                playsInline
-              />
+              videoError && active.video_url ? (
+                <div className={styles.mainPlaceholder} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 300, color: "var(--muted)", textAlign: "center", padding: 24 }}>
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" style={{ marginBottom: 12 }}>
+                    <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="1.2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" strokeWidth="1.2" />
+                    <path d="M3 15l5-4 4 4 3-3 6 5" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                  </svg>
+                  <span>This video cannot be played in your browser.</span>
+                  <span style={{ fontSize: 13, marginTop: 4 }}>Format not supported. The lister needs to re-upload as MP4/WebM.</span>
+                </div>
+              ) : (
+                <video
+                  key={active.video_url}
+                  className={styles.mainMedia}
+                  src={active.video_url}
+                  poster={active.image_url ?? undefined}
+                  controls
+                  playsInline
+                  onError={() => {
+                    console.warn("Video failed to load:", active.video_url);
+                    setVideoError(true);
+                  }}
+                />
+              )
             ) : (
               (() => {
                 const { src, isTransformed } = buildCdnImageUrl(
@@ -642,16 +665,7 @@ export default function PropertyDetails({ listing }) {
             are not yet returned by the listings endpoint. Placeholder shown until added. */}
         <div className={styles.agentCard}>
           <div className={styles.agentAvatarWrap}>
-            {agent_avatar_url ? (
-              <Image
-                src={agent_avatar_url}
-                alt={agent_name ?? "Agent"}
-                fill
-                className={styles.agentAvatar}
-              />
-            ) : (
-              <div className={styles.agentAvatarPlaceholder} />
-            )}
+            <Avatar imageUrl={agent_avatar_url} name={agent_name ?? agentInfo.username ?? "Agent"} size={48} />
           </div>
           <div className={styles.agentInfo}>
             <span className={styles.agentName}>

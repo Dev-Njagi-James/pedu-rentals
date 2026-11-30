@@ -235,6 +235,15 @@ export async function POST(request) {
           throw new ValidationError("Invalid file metadata.");
         }
 
+        if (file.type === "video") {
+          const allowedVideoTypes = ["video/mp4", "video/webm", "video/quicktime"];
+          if (!allowedVideoTypes.includes(file.contentType)) {
+            throw new ValidationError(
+              `Video format not supported: ${file.contentType}. Allowed: video/mp4, video/webm, video/quicktime`
+            );
+          }
+        }
+
         const created = await scale.storage.create({
           filename: file.filename,
           contentType: file.contentType,

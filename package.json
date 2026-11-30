@@ -34,7 +34,8 @@
     "recharts": "^3.8.1",
     "resend": "^6.12.4",
     "server-only": "^0.0.1",
-    "sonner": "^2.0.7"
+    "sonner": "^2.0.7",
+    "svix": "^2.11.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

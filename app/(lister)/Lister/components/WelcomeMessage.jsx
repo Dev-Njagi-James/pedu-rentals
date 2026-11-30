@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useId } from 'react';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import styles from '../css/WelcomeMessage.module.css';
+import Avatar from '@/components/Avatar';
 
 const supabase = createBrowserSupabaseClient();
 
@@ -11,7 +12,7 @@ const UNREAD_NOTIFICATIONS = 2;
 export default function WelcomeBanner() {
   const [displayName, setDisplayName] = useState('');
   const [orgName, setOrgName] = useState('');
-  const [userInitial, setUserInitial] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [wsExpanded, setWsExpanded] = useState(false);
   const [accountExpanded, setAccountExpanded] = useState(false);
@@ -38,7 +39,7 @@ export default function WelcomeBanner() {
 
         setDisplayName(json.username || '');
         setOrgName(json.organisationName || '');
-        setUserInitial((json.username || json.organisationName || '').charAt(0).toUpperCase());
+        setAvatarUrl(json.avatar_url || null);
       } catch { }
     };
     init();
@@ -204,7 +205,7 @@ export default function WelcomeBanner() {
           onClick={() => setAccountExpanded((v) => !v)}
         >
           <div className={styles.navAvatar}>
-            {userInitial}
+            <Avatar imageUrl={avatarUrl} name={displayName || orgName || "Account"} size={32} />
             <div className={styles.status} />
           </div>
           <svg

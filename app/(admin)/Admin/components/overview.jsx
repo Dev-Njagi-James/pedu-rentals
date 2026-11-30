@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { useRefresh } from "@/components/RefreshProvider";
 import {
   ResponsiveContainer,
   LineChart,
@@ -202,6 +203,7 @@ function GrowthCard({
 }
 
 export default function ExecutiveOverview() {
+  const { tick } = useRefresh();
   const months = useMemo(() => monthList(), []);
   const cur = months[months.length - 1];
 
@@ -227,7 +229,7 @@ export default function ExecutiveOverview() {
       ]);
       return { platform, visitors };
     },
-    [cardsRange.from, cardsRange.to],
+    [cardsRange.from, cardsRange.to, tick],
   );
 
   const charts = useCachedLoad(
@@ -240,7 +242,7 @@ export default function ExecutiveOverview() {
       ]);
       return { visitors, growth };
     },
-    [chartRange.from, chartRange.to],
+    [chartRange.from, chartRange.to, tick],
   );
 
   // Cards
