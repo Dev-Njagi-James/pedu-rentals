@@ -20,7 +20,7 @@ export async function GET(_request, { params }) {
     .select(
       `*,
        images_table (images_url, video_url),
-       users_table (lister_uuid, username, lister_email, phone_number)`,
+       users_table (lister_uuid, username, lister_email, phone_number, avatar_url)`,
     )
     .eq("listing_id", Number(id))
     .maybeSingle();
@@ -37,6 +37,7 @@ export async function GET(_request, { params }) {
       username: users_table?.username || users_table?.lister_email || "Lister",
       email: users_table?.lister_email ?? null,
       phone: users_table?.phone_number ?? null,
+      avatar_url: users_table?.avatar_url ?? null,
     },
   });
 }

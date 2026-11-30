@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRefresh } from "@/components/RefreshProvider";
 import styles from "../css/listings.module.css";
 import PropertyCardV1 from "@/app/(user)/properties/components/PropertyCardV1";
 import {
@@ -21,6 +22,7 @@ const PRICE_BANDS = {
 };
 
 export default function AdminPropertiesDirectory() {
+  const { tick } = useRefresh();
   const initial = getAdminCache(DEFAULT_KEY)?.data;
   const [items, setItems] = useState(initial?.items ?? []);
   const [facets, setFacets] = useState(
@@ -165,7 +167,7 @@ const handleDelete = (view) => {
     return () => {
       cancelled = true;
     };
-  }, [page, debouncedQ, status, category, ward, price, sort]);
+  }, [page, debouncedQ, status, category, ward, price, sort, tick]);
 
   const onFilter = (setter) => (e) => {
     setter(e.target.value);

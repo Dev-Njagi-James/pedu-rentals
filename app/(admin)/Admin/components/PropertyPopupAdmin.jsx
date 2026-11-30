@@ -17,6 +17,7 @@ import {
 import Image from "next/image";
 import { buildCdnImageUrl } from "@/lib/utils/cdnImage";
 import DescriptionRenderer from "@/app/(user)/properties/[id]/components/DescriptionRenderer";
+import Avatar from "@/components/Avatar";
 
 const REVIEW_TAGS = [
   "Needs verification",
@@ -185,6 +186,7 @@ export default function PropertyAdminPopup({
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [videoError, setVideoError] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, setPending] = useState(null); // "unpublish" | "republish" | null
   const busy = pending !== null;
@@ -213,6 +215,10 @@ export default function PropertyAdminPopup({
     { key: "rating", label: "Rating", icon: "star", tone: "purple" },
   ];
   useEffect(() => setTag(view.reviewTag), [view.reviewTag]);
+
+  useEffect(() => {
+    setVideoError(false);
+  }, [activeIndex]);
 
   useEffect(() => {
     if (!confirmDelete) return;
@@ -332,11 +338,6 @@ export default function PropertyAdminPopup({
   const active =
     mediaItems[Math.min(activeIndex, mediaItems.length - 1)] ?? null;
   const { lister } = view;
-  const initials = (lister.username || "?")
-    .split(" ")
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("");
   const mapQuery = `${view.exactLocation || view.ward}, Kenya`;
 
   const handleTag = (e) => {
@@ -463,9 +464,7 @@ export default function PropertyAdminPopup({
             <section className="pap-card pap-agent">
               <h2>Lister</h2>
               <div className="pap-agent-row">
-                <div className="pap-avatar" aria-hidden="true">
-                  {initials}
-                </div>
+                <Avatar imageUrl={lister.avatar_url} name={lister.username} size={44} />
                 <div className="pap-agent-copy">
                   <strong>{lister.username}</strong>
                   <span>{lister.email || "No email"}</span>
@@ -517,13 +516,29 @@ export default function PropertyAdminPopup({
               <div className="pap-viewer">
                 {active ? (
                   active.video_url ? (
-                    <video
-                      key={active.video_url}
-                      className="pap-media"
-                      src={active.video_url}
-                      controls
-                      playsInline
-                    />
+                    videoError && active.video_url ? (
+                      <div className="pap-placeholder" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 300, color: "var(--muted)", textAlign: "center", padding: 24 }}>
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" style={{ marginBottom: 12 }}>
+                          <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="1.2" />
+                          <circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" strokeWidth="1.2" />
+                          <path d="M3 15l5-4 4 4 3-3 6 5" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                        </svg>
+                        <span>This video cannot be played in your browser.</span>
+                        <span style={{ fontSize: 13, marginTop: 4 }}>Format not supported. The lister needs to re-upload as MP4/WebM.</span>
+                      </div>
+                    ) : (
+                      <video
+                        key={active.video_url}
+                        className="pap-media"
+                        src={active.video_url}
+                        controls
+                        playsInline
+                        onError={() => {
+                          console.warn("Video failed to load:", active.video_url);
+                          setVideoError(true);
+                        }}
+                      />
+                    )
                   ) : (
                     (() => {
                       const { src, isTransformed } = buildCdnImageUrl(

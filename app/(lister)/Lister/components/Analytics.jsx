@@ -5,6 +5,7 @@ import Image from "next/image";
 import styles from "../css/Analytics.module.css";
 import { buildCdnImageUrl } from "@/lib/utils/cdnImage";
 import { getCached, isCacheFresh, setCached } from "@/lib/cache/analyticsCache";
+import Avatar from "@/components/Avatar";
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 function EyeIcon({ size = 15 }) {
@@ -270,7 +271,7 @@ function ReviewsModal({ listing, onClose }) {
               <div key={r.review_id} className={styles.reviewCard}>
                 <div className={styles.reviewTop}>
                   <div className={styles.reviewAvatar}>
-                    {(r.fingerprint ?? "?").charAt(0).toUpperCase()}
+                    <Avatar name={r.fingerprint ?? "Anonymous"} size={36} />
                   </div>
                   <div>
                     <p className={styles.reviewName}>Anonymous</p>

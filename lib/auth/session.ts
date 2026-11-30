@@ -3,7 +3,7 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 import { paymentsSupabase } from "@/lib/supabase/paymentsClient";
 
 // Clerk userId -> users_table.lister_uuid. 409 = /sync has not linked this user yet.
-async function resolveIdentity() {
+export async function resolveIdentity() {
   const { userId: clerkUserId } = await auth();
 
   if (!clerkUserId) {

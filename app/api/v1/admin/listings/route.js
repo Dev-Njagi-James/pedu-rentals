@@ -30,7 +30,7 @@ export async function GET(request) {
        payment_status, admin_unpublished_at, review_tag,
        created_at, updated_at, lister_uuid,
        images_table (images_url, video_url),
-       users_table!inner (lister_uuid, username, lister_email, phone_number, account_type)`,
+       users_table!inner (lister_uuid, username, lister_email, phone_number, account_type, avatar_url)`,
       { count: "exact" },
     );
 
@@ -81,6 +81,7 @@ export async function GET(request) {
           users_table?.username || users_table?.lister_email || "Lister",
         email: users_table?.lister_email ?? null,
         phone: users_table?.phone_number ?? null,
+        avatar_url: users_table?.avatar_url ?? null,
       },
     }));
 

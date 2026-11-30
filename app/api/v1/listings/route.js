@@ -10,6 +10,7 @@ import {
   ServerError,
   TimeoutError,
 } from "@stravon/scale-sdk";
+import { MAX_VIDEO_BYTES } from "@/lib/constants/uploadLimits";
 
 const scale = new ScaleClient({ apiKey: process.env.SCALE_API_KEY });
 
@@ -233,6 +234,21 @@ export async function POST(request) {
           !["image", "video"].includes(file.type)
         ) {
           throw new ValidationError("Invalid file metadata.");
+        }
+
+        if (file.type === "video") {
+          const allowedVideoTypes = ["video/mp4", "video/webm", "video/quicktime"];
+          if (!allowedVideoTypes.includes(file.contentType)) {
+            throw new ValidationError(
+              `Video format not supported: ${file.contentType}. Allowed: video/mp4, video/webm, video/quicktime`
+            );
+          }
+          if (!Number.isInteger(file.fileSize) || file.fileSize <= 0) {
+            throw new ValidationError("invalid_file_size");
+          }
+          if (file.fileSize > MAX_VIDEO_BYTES) {
+            throw new ValidationError("video_too_large");
+          }
         }
 
         const created = await scale.storage.create({

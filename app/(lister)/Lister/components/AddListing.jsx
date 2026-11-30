@@ -11,6 +11,7 @@ import RichTextEditor from "./RichTextEditor";
 import styles from "../css/AddListing.module.css";
 import { uploadListingMedia } from "@/lib/uploadMedia";
 import { invalidateMyListingsCache } from "@/lib/cache/myListingsCache";
+import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS } from "@/lib/constants/uploadLimits";
 
 /* ─── Icon primitive ─── */
 const Icon = ({ d, className }) => (
@@ -501,45 +502,73 @@ export default function AddListing({
     const file = e.target.files?.[0] ?? null;
     if (!file) return;
 
-    if (file.size > 80 * 1024 * 1024) {
-      setErrors((prev) => ({ ...prev, video: "Video exceeds 80 MB" }));
-      toast.error("Video exceeds 80 MB. Please upload a smaller file.");
+    // 1) Allowlist check on MIME type and extension
+    const allowedTypes = ["video/mp4", "video/webm", "video/quicktime"];
+    const allowedExts = [".mp4", ".webm", ".mov"];
+    const ext = file.name.toLowerCase().slice(file.name.lastIndexOf("."));
+    const typeOk = allowedTypes.includes(file.type);
+    const extOk = allowedExts.includes(ext);
+    if (!typeOk && !extOk) {
+      const msg = "This video format is not supported. Upload an MP4.";
+      setErrors((prev) => ({ ...prev, video: msg }));
+      toast.error(msg);
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_VIDEO_BYTES) {
+      const maxMB = Math.round(MAX_VIDEO_BYTES / 1024 / 1024);
+      setErrors((prev) => ({ ...prev, video: `Video exceeds ${maxMB} MB` }));
+      toast.error(`Video exceeds ${maxMB} MB. Please upload a smaller file.`);
+      e.target.value = "";
       return;
     }
 
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
     video.preload = "metadata";
+    video.muted = true;
+    video.playsInline = true;
+
+    let settled = false;
+    let timeoutId = null;
+
+    const finish = (errMsg) => {
+      if (settled) return;
+      settled = true;
+      if (timeoutId) clearTimeout(timeoutId);
+      URL.revokeObjectURL(url);
+      if (errMsg) {
+        setErrors((prev) => ({ ...prev, video: errMsg }));
+        toast.error(errMsg);
+      }
+      e.target.value = "";
+    };
 
     video.onloadedmetadata = () => {
-      URL.revokeObjectURL(url);
-      if (video.duration > 90) {
-        setErrors((prev) => ({
-          ...prev,
-          video: "Video exceeds 1 min and 20 seconds",
-        }));
-        toast.error(
-          "Video exceeds 1 min and 20. Please trim it before uploading.",
-        );
+      if (video.videoWidth === 0 || video.videoHeight === 0) {
+        finish("This video cannot be played in browsers. Re-record as MP4 (H.264) or convert it, then upload again.");
+        return;
+      }
+      if (video.duration > MAX_VIDEO_SECONDS) {
+        const maxMin = Math.round(MAX_VIDEO_SECONDS / 60);
+        finish(`Video must be ${maxMin} minute${maxMin > 1 ? "s" : ""} or shorter`);
         return;
       }
       setForm((prev) => ({ ...prev, video: file }));
       setIsDirty(true);
       setErrors((prev) => ({ ...prev, video: undefined }));
       toast.success("Video added successfully.");
+      finish();
     };
 
     video.onerror = () => {
-      URL.revokeObjectURL(url);
-      setErrors((prev) => ({
-        ...prev,
-        video:
-          "Could not read this video file (unsupported format or corrupt file)",
-      }));
-      toast.error(
-        "Could not read this video file. Try a different format (MP4/H.264 recommended).",
-      );
+      finish("Could not read this video file. Try a different format (MP4/H.264 recommended).");
     };
+
+    timeoutId = setTimeout(() => {
+      finish("This video cannot be played in browsers. Re-record as MP4 (H.264) or convert it, then upload again.");
+    }, 8000);
 
     video.src = url;
   }, []);
@@ -708,8 +737,7 @@ export default function AddListing({
 
   const validate = () => {
     const errs = {};
-    const MAX_BYTES = 10 * 1024 * 1024; //10 MB
-    const VIDEO_MAX_BYTES = 50 * 1024 * 1024; //50 MB
+    const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 
     REQUIRED.forEach((field) => {
       if (!form[field] || String(form[field]).trim() === "") {
@@ -742,14 +770,15 @@ export default function AddListing({
         errs[`image_${i}`] = `Image ${i + 1} is required`;
         toast.warning(`Image ${i + 1} is required`);
       } else if (file.size > MAX_BYTES) {
-        errs[`image_${i}`] = `Image ${i + 1} exceeds 5 MB`;
-        toast.error(`Image ${i + 1} exceeds 5 MB`);
+        errs[`image_${i}`] = `Image ${i + 1} exceeds 10 MB`;
+        toast.error(`Image ${i + 1} exceeds 10 MB`);
       }
     });
 
-    if (form.video instanceof File && form.video.size > VIDEO_MAX_BYTES) {
-      errs.video = "Video exceeds 50 MB";
-      toast.error("Video exceeds 50MB");
+    if (form.video instanceof File && form.video.size > MAX_VIDEO_BYTES) {
+      const maxMB = Math.round(MAX_VIDEO_BYTES / 1024 / 1024);
+      errs.video = `Video exceeds ${maxMB} MB`;
+      toast.error(`Video exceeds ${maxMB} MB`);
     }
 
     return errs;
@@ -1444,11 +1473,16 @@ export default function AddListing({
                           </span>
                           <input
                             type="file"
-                            accept="video/*"
+                            accept="video/mp4,video/webm,video/quicktime"
                             onChange={handleVideo}
                           />
                         </label>
                       </div>
+                      {isEdit && prefill?.video_url && prefill.video_url.toLowerCase().endsWith('.3gp') && (
+                        <span className={styles.fieldNotice}>
+                          Existing video is .3gp and may not play. Upload an MP4/WebM/MOV replacement.
+                        </span>
+                      )}
                       {errors.video && (
                         <span className={styles.fieldError}>
                           {errors.video}

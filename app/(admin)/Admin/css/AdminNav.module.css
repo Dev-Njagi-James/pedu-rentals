@@ -195,6 +195,14 @@
   margin-left: 6px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .navItem,
+  .navLabel,
+  .sidebar::before {
+    transition: none;
+  }
+}
+
 /* ─────────────────────────────────────────
    CONTENT AREA
    This is the ONLY thing that scrolls.
@@ -232,7 +240,7 @@
 }
 
 /* ─────────────────────────────────────────
-   480px — sidebar hidden, mobile drawer on
+   740px — sidebar hidden, mobile drawer on
    Root reverts to normal scroll so the fixed
    bottom sheet / backdrop aren't clipped.
 ───────────────────────────────────────── */
@@ -257,13 +265,5 @@
 
   .panelWrap {
     padding: 6px 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .navItem,
-  .navLabel,
-  .sidebar::before {
-    transition: none;
   }
 }

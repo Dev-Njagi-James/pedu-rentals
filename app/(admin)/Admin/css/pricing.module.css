@@ -1,9 +1,3 @@
-.pageStack {
-    display: flex;
-    flex-direction: column;
-    gap: 2.5rem;
-}
-
 .section {
     display: flex;
     flex-direction: column;
@@ -16,6 +10,7 @@
     align-items: flex-end;
     gap: 1rem;
     flex-wrap: wrap;
+    margin-bottom: 1.5rem;
 }
 
 .sectionTitle {
@@ -31,11 +26,6 @@
     font-size: 0.8125rem;
     color: #64748b;
     font-family: var(--font-inter), sans-serif;
-    max-width: 50rem;
-}
-
-.widgetFrame {
-    width: 100%;
     max-width: 50rem;
 }
 

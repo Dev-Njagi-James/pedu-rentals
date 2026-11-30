@@ -57,5 +57,6 @@ export const config = {
     "/api/v1/((?!listings/public|listings/filters|payments/ipn|contact-access/ipn).*)",
     "/api/analytics/(.*)",
     "/api/adminRo/(.*)",
+    "/api/webhooks/clerk",
   ],
 };

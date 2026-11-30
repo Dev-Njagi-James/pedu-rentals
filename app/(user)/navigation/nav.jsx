@@ -22,6 +22,8 @@ import AccessBadge from "./AccessBadge";
 import AccessCheckoutModal from "./AccessCheckoutModal";
 import { STAFF_ROLES, ROLE_DASHBOARDS } from "./navConfig";
 import { useNotifications } from "@/app/hooks/useNotifications";
+import { useRefresh } from "@/components/RefreshProvider";
+import Avatar from "@/components/Avatar";
 
 // ────────────────────────────────────────────────────────────────────────
 // Config — single source of truth for nav content. Desktop bar, mobile
@@ -74,6 +76,7 @@ const Icon = {
   settings: make("settings-01"),
   inbox: make("mail-02"),
   hamburger: make("menu-01", 20),
+  refresh: make("reload", 18),
 };
 
 // ────────────────────────────────────────────────────────────────────────
@@ -102,6 +105,7 @@ export default function AppNav() {
   const [scrolled, setScrolled] = useState(false);
 
   const { count: notificationCount } = useNotifications();
+  const refreshCtx = useRefresh();
 
   const navbarRef = useRef(null);
   const accountMenuRef = useRef(null);
@@ -163,6 +167,10 @@ export default function AppNav() {
   const visiblePrimaryItems = primaryNavItems.filter(canSee);
   const canUpgrade = isLoaded && isSignedIn && !STAFF_ROLES.includes(role);
   const canActivate = isLoaded && isSignedIn && role !== "admin";
+
+  // Avatar data for current user
+  const avatarImageUrl = isLoaded && isSignedIn && user?.hasImage ? user.imageUrl : null;
+  const avatarName = isLoaded && isSignedIn ? (user?.firstName || user?.username || user?.primaryEmailAddress?.emailAddress || "Account") : "Account";
 
   useEffect(() => {
      setDashboardOpen(!!dashboard && pathname === dashboard.base);
@@ -287,13 +295,6 @@ export default function AppNav() {
     </Link>
   );
 
-  const Avatar = () => (
-    <span className={styles.avatarWrap}>
-      <span className={styles.avatar}>{initial}</span>
-    </span>
-  );
-
-
   return (
     <>
       <nav
@@ -340,6 +341,21 @@ export default function AppNav() {
             </button>
           )}
 
+          {refreshCtx && (
+            <button
+              type="button"
+              className={styles.refreshBtn}
+              onClick={refreshCtx.refresh}
+              disabled={refreshCtx.refreshing}
+              aria-label="Refresh"
+              title="Refresh">
+               <Icon.refresh
+                size={18}
+                className={refreshCtx.refreshing ? styles.spin : ""}
+              />
+            </button>
+          )}
+
           {isLoaded && isSignedIn && (
             <div className={styles.accountMenuWrap} ref={accountMenuRef}>
               <button
@@ -349,14 +365,14 @@ export default function AppNav() {
                 aria-haspopup="menu"
                 aria-expanded={accountMenuOpen}
                 aria-label="Account menu">
-                <Avatar />
+                <Avatar imageUrl={avatarImageUrl} name={avatarName} size={32} />
                 <Icon.chevronDown />
               </button>
 
               {accountMenuOpen && (
                 <div className={styles.accountMenu} role="menu">
                   <div className={styles.accountMenuHeader}>
-                    <Avatar />
+                    <Avatar imageUrl={avatarImageUrl} name={avatarName} size={40} />
                     <div>
                       <div className={styles.accountMenuName}>
                         {displayName}
@@ -490,7 +506,7 @@ export default function AppNav() {
             <>
               <div className={styles.drawerDivider} />
               <div className={styles.drawerAccountHeader}>
-                <Avatar />
+                <Avatar imageUrl={avatarImageUrl} name={avatarName} size={36} />
                 <div>
                   <div>{displayName}</div>
                   {profileOrgName && (
