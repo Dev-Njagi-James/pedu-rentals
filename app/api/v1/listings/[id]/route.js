@@ -17,6 +17,7 @@ import { requireAuth } from "@/lib/auth/session";
 import { ScaleClient, ScaleError, ValidationError } from "@stravon/scale-sdk";
 import { EDIT_WINDOW_DAYS } from "@/lib/constants";
 import { hasActiveSub } from "@/lib/listings/subscription";
+import { MAX_VIDEO_BYTES } from "@/lib/constants/uploadLimits";
 
 export const revalidate = 0;
 const scale = new ScaleClient({ apiKey: process.env.SCALE_API_KEY });
@@ -228,6 +229,12 @@ export async function PATCH(request, { params }) {
             throw new ValidationError(
               `Video format not supported: ${file.contentType}. Allowed: video/mp4, video/webm, video/quicktime`
             );
+          }
+          if (!Number.isInteger(file.fileSize) || file.fileSize <= 0) {
+            throw new ValidationError("invalid_file_size");
+          }
+          if (file.fileSize > MAX_VIDEO_BYTES) {
+            throw new ValidationError("video_too_large");
           }
         }
 

@@ -11,6 +11,7 @@ import RichTextEditor from "./RichTextEditor";
 import styles from "../css/AddListing.module.css";
 import { uploadListingMedia } from "@/lib/uploadMedia";
 import { invalidateMyListingsCache } from "@/lib/cache/myListingsCache";
+import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS } from "@/lib/constants/uploadLimits";
 
 /* ─── Icon primitive ─── */
 const Icon = ({ d, className }) => (
@@ -65,8 +66,6 @@ const EMPTY_DESCRIPTION = {
   type: "doc",
   content: [{ type: "paragraph" }],
 };
-
-const MAX_VIDEO_BYTES = 80 * 1024 * 1024; // 80 MB
 
 const draftKey = (listingId) =>
   listingId ? `addListing:draft:edit:${listingId}` : "addListing:draft:new";
@@ -518,8 +517,9 @@ export default function AddListing({
     }
 
     if (file.size > MAX_VIDEO_BYTES) {
-      setErrors((prev) => ({ ...prev, video: "Video exceeds 80 MB" }));
-      toast.error("Video exceeds 80 MB. Please upload a smaller file.");
+      const maxMB = Math.round(MAX_VIDEO_BYTES / 1024 / 1024);
+      setErrors((prev) => ({ ...prev, video: `Video exceeds ${maxMB} MB` }));
+      toast.error(`Video exceeds ${maxMB} MB. Please upload a smaller file.`);
       e.target.value = "";
       return;
     }
@@ -550,8 +550,9 @@ export default function AddListing({
         finish("This video cannot be played in browsers. Re-record as MP4 (H.264) or convert it, then upload again.");
         return;
       }
-      if (video.duration > 90) {
-        finish("Video exceeds 1 min and 20 seconds");
+      if (video.duration > MAX_VIDEO_SECONDS) {
+        const maxMin = Math.round(MAX_VIDEO_SECONDS / 60);
+        finish(`Video must be ${maxMin} minute${maxMin > 1 ? "s" : ""} or shorter`);
         return;
       }
       setForm((prev) => ({ ...prev, video: file }));
@@ -775,8 +776,9 @@ export default function AddListing({
     });
 
     if (form.video instanceof File && form.video.size > MAX_VIDEO_BYTES) {
-      errs.video = "Video exceeds 80 MB";
-      toast.error("Video exceeds 80 MB");
+      const maxMB = Math.round(MAX_VIDEO_BYTES / 1024 / 1024);
+      errs.video = `Video exceeds ${maxMB} MB`;
+      toast.error(`Video exceeds ${maxMB} MB`);
     }
 
     return errs;
