@@ -75,6 +75,7 @@ const Icon = {
   x: make("cancel-01", 14),
   user: make("user"),
   settings: make("settings-01"),
+  edit: make("edit-02"),
   inbox: make("mail-02"),
   hamburger: make("menu-01", 20),
   refresh: make("reload", 18),
@@ -112,7 +113,7 @@ export default function AppNav() {
   const accountMenuRef = useRef(null);
 
   const { isLoaded, isSignedIn, user } = useUser();
-  const { signOut } = useClerk();
+  const { signOut, openUserProfile } = useClerk();
   const [profileUsername, setProfileUsername] = useState(null);
   const [profileOrgName, setProfileOrgName] = useState(null);
 
@@ -357,21 +358,48 @@ export default function AppNav() {
 
           {isLoaded && isSignedIn && (
             <div className={styles.accountMenuWrap} ref={accountMenuRef}>
-              <button
-                type="button"
-                className={styles.accountTrigger}
-                onClick={() => setAccountMenuOpen((v) => !v)}
-                aria-haspopup="menu"
-                aria-expanded={accountMenuOpen}
-                aria-label="Account menu">
-                <Avatar imageUrl={avatarImageUrl} name={avatarName} size={32} />
-                <Icon.chevronDown />
-              </button>
+              <div className={styles.triggerWrap}>
+                <button
+                  type="button"
+                  className={styles.accountTrigger}
+                  onClick={() => setAccountMenuOpen((v) => !v)}
+                  aria-haspopup="menu"
+                  aria-expanded={accountMenuOpen}
+                  aria-label="Account menu">
+                  <Avatar imageUrl={avatarImageUrl} name={avatarName} size={32} seed={user?.id} />
+                  <Icon.chevronDown />
+                </button>
+                <button
+                  type="button"
+                  className={styles.triggerPencil}
+                  aria-label="Change photo"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAccountMenuOpen(false);
+                    openUserProfile?.();
+                  }}
+                >
+                  <Icon.edit />
+                </button>
+              </div>
 
               {accountMenuOpen && (
                 <div className={styles.accountMenu} role="menu">
                   <div className={styles.accountMenuHeader}>
-                    <Avatar imageUrl={avatarImageUrl} name={avatarName} size={40} />
+                    <div className={styles.avatarWrap}>
+                      <Avatar imageUrl={avatarImageUrl} name={avatarName} size={40} seed={user?.id} />
+                      <button
+                        type="button"
+                        className={styles.changePhotoBtn}
+                        aria-label="Change photo"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          openUserProfile?.();
+                        }}
+                      >
+                        <Icon.edit />
+                      </button>
+                    </div>
                     <div>
                       <div className={styles.accountMenuName}>
                         {displayName}
@@ -568,7 +596,7 @@ export default function AppNav() {
             <>
               <div className={styles.drawerDivider} />
               <div className={styles.drawerAccountHeader}>
-                <Avatar imageUrl={avatarImageUrl} name={avatarName} size={36} />
+                <Avatar imageUrl={avatarImageUrl} name={avatarName} size={36} seed={user?.id} />
                 <div>
                   <div>{displayName}</div>
                   {profileOrgName && (

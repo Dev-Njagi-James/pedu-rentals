@@ -194,6 +194,109 @@
   border: 2px solid var(--sidebar);
 }
 
+/* ── Change-photo pencil on header trigger avatar ── */
+
+.triggerWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.triggerPencil {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  border: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #fff;
+  padding: 0;
+  font-size: 10px;
+}
+
+.triggerPencil i {
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .triggerWrap:hover .triggerPencil,
+  .triggerPencil:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .triggerWrap:has(.triggerPencil:hover) .accountTrigger {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+@media (hover: none) {
+  .triggerPencil {
+    display: none;
+  }
+}
+
+/* ── Change-photo overlay on dropdown avatar ── */
+
+.changePhotoBtn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.4);
+  border: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #fff;
+  padding: 0;
+}
+
+.changePhotoBtn i {
+  color: #fff;
+  font-size: 16px;
+}
+
+.avatarWrap:hover .changePhotoBtn,
+.avatarWrap:focus-within .changePhotoBtn {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .changePhotoBtn {
+    opacity: 1;
+    top: auto;
+    left: auto;
+    bottom: 2px;
+    right: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    font-size: 10px;
+    padding: 0;
+  }
+  .changePhotoBtn i {
+    font-size: 10px;
+  }
+}
+
 /* ── Account menu (desktop) — no text label, avatar + chevron only ── */
 
 .accountMenuWrap {

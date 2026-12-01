@@ -16,6 +16,19 @@ const geistSans = Geist({
   subsets: ['latin'],
 });
 
+const clerkAppearance = {
+  variables: {
+    fontFamily: "var(--font-geist-sans), system-ui, sans-serif",
+    fontFamilyButtons: "var(--font-geist-sans), system-ui, sans-serif",
+    fontSize: "0.9rem",
+  },
+  userProfile: {
+    elements: {
+      cardBox: { width: "720px", maxWidth: "95vw", height: "520px", maxHeight: "90vh" },
+    },
+  },
+};
+
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
@@ -56,7 +69,7 @@ export default function RootLayout({ children }) {
         data-scroll-behavior="smooth"
         className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} antialiased`}>
         <PostHogProvider>
-          <ClerkProvider>
+          <ClerkProvider appearance={clerkAppearance}>
             <SafeGoogleTap />
             <VercelAnalytics />
             <PostHogIdentify />

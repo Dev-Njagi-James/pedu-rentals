@@ -208,7 +208,7 @@ export default function WelcomeBanner() {
           onClick={() => setAccountExpanded((v) => !v)}
         >
           <div className={styles.navAvatar}>
-            <Avatar imageUrl={clerkImage || avatarUrl} name={displayName || orgName || "Account"} size={32} />
+            <Avatar imageUrl={clerkImage || avatarUrl} name={displayName || orgName || "Account"} size={32} seed={user?.id} />
             <div className={styles.status} />
           </div>
           <svg

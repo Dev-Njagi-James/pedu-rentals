@@ -3,7 +3,32 @@
 import { useState, useEffect } from "react";
 import styles from "./Avatar.module.css";
 
-export default function Avatar({ imageUrl, name, size = 40, className = "" }) {
+const AVATAR_BG_COLORS = [
+  "#e57373",
+  "#81c784",
+  "#64b5f6",
+  "#ffd54f",
+  "#ba68c8",
+  "#4dd0e1",
+];
+
+const hashString = (str) => {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = (hash << 5) - hash + char;
+    hash = hash & hash;
+  }
+  return Math.abs(hash);
+};
+
+export default function Avatar({
+  imageUrl,
+  name,
+  size = 40,
+  className = "",
+  seed,
+}) {
   const [broken, setBroken] = useState(false);
 
   useEffect(() => {
@@ -11,9 +36,19 @@ export default function Avatar({ imageUrl, name, size = 40, className = "" }) {
   }, [imageUrl]);
 
   const initial = name ? name.trim().charAt(0).toUpperCase() : "?";
+  const colorSeed = seed ?? name ?? "";
+  const bgColor = AVATAR_BG_COLORS[hashString(colorSeed) % AVATAR_BG_COLORS.length];
 
   const renderInitial = () => (
-    <span className={styles.initial} style={{ fontSize: size * 0.35, lineHeight: 1 }}>
+    <span
+      className={styles.initial}
+      style={{
+        fontSize: size * 0.35,
+        lineHeight: 1,
+        backgroundColor: bgColor,
+        color: "#fff",
+      }}
+    >
       {initial}
     </span>
   );
