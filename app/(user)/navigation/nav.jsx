@@ -462,8 +462,9 @@ export default function AppNav() {
                         <Icon.chevronDown />
                       </span>
                     </button>
-                    {dashboardOpen && (
-                      <ul className={styles.drawerSublinks}>
+                    <div className={`${styles.drawerCollapse} ${dashboardOpen ? styles.drawerCollapseOpen : ""}`}>
+                      <div className={styles.drawerCollapseInner}>
+                        <ul className={styles.drawerSublinks}>
                         {dashboard.sublinks.map((sub) => {
                           if (sub.id === "inbox") {
                             const inboxParentActive =
@@ -488,8 +489,9 @@ export default function AppNav() {
                                   )}
                                   <span className={`${styles.drawerLinkChevron} ${inboxOpen ? styles.chevronOpen : ""}`}><Icon.chevronDown /></span>
                                 </button>
-                                {inboxOpen && (
-                                  <ul className={styles.drawerSublinks}>
+                                <div className={`${styles.drawerCollapse} ${inboxOpen ? styles.drawerCollapseOpen : ""}`}>
+                                  <div className={styles.drawerCollapseInner}>
+                                    <ul className={styles.drawerSublinks}>
                                     {INBOX_CATEGORIES.map((cat) => {
                                       const count = sections[cat.sectionKey] ?? 0;
                                       const showBadge = count > 0;
@@ -514,9 +516,10 @@ export default function AppNav() {
                                           </Link>
                                         </li>
                                       );
-                                    })}
-                                  </ul>
-                                )}
+                        })} 
+                      </ul>
+                      </div>
+                    </div>
                               </li>
                             );
                           }
@@ -537,7 +540,8 @@ export default function AppNav() {
                           );
                         })}
                       </ul>
-                    )}
+                      </div>
+                    </div>
                   </li>
                 );
               }
