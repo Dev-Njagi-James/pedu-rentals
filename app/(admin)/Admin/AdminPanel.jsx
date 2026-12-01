@@ -8,6 +8,7 @@ import TransactionsDashboard from './components/transactions'
 import AdminPropertiesDirectory from './components/listings'
 import AccountSecurityDashboard from './components/account'
 import AdminPricingTable from './components/pricingTable'
+import Inbox from './components/inbox'
 
 function AdminPanelContent() {
   const searchParams = useSearchParams();
@@ -25,7 +26,8 @@ function AdminPanelContent() {
         transactions: <TransactionsDashboard />,
         listings: <AdminPropertiesDirectory />,
         account: <AccountSecurityDashboard />,
-        pricing: < AdminPricingTable/>
+        pricing: < AdminPricingTable />,
+        inbox: <Inbox />
       }}
     />
   );

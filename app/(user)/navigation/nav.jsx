@@ -22,6 +22,7 @@ import AccessBadge from "./AccessBadge";
 import AccessCheckoutModal from "./AccessCheckoutModal";
 import { STAFF_ROLES, ROLE_DASHBOARDS } from "./navConfig";
 import { useNotifications } from "@/app/hooks/useNotifications";
+import { INBOX_CATEGORIES } from "@/app/(admin)/Admin/inboxCategories";
 import { useRefresh } from "@/components/RefreshProvider";
 import Avatar from "@/components/Avatar";
 
@@ -104,7 +105,7 @@ export default function AppNav() {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false); // desktop avatar dropdown
   const [scrolled, setScrolled] = useState(false);
 
-  const { count: notificationCount } = useNotifications();
+  const { count: notificationCount, sections } = useNotifications();
   const refreshCtx = useRefresh();
 
   const navbarRef = useRef(null);
@@ -116,7 +117,8 @@ export default function AppNav() {
   const [profileOrgName, setProfileOrgName] = useState(null);
 
   const searchParams = useSearchParams();
-  const [dashboardOpen, setDashboardOpen] = useState(false);
+  const [dashboardOpen, setDashboardOpen] = useState(true);
+  const [inboxOpen, setInboxOpen] = useState(true);
   const [upgrading, setUpgrading] = useState(false);
 
   useEffect(() => {
@@ -172,9 +174,6 @@ export default function AppNav() {
   const avatarImageUrl = isLoaded && isSignedIn && user?.hasImage ? user.imageUrl : null;
   const avatarName = isLoaded && isSignedIn ? (user?.firstName || user?.username || user?.primaryEmailAddress?.emailAddress || "Account") : "Account";
 
-  useEffect(() => {
-     setDashboardOpen(!!dashboard && pathname === dashboard.base);
-  }, [pathname, dashboard]);
 
   const displayName =
     profileUsername || user?.primaryEmailAddress?.emailAddress || "Account";
@@ -465,19 +464,78 @@ export default function AppNav() {
                     </button>
                     {dashboardOpen && (
                       <ul className={styles.drawerSublinks}>
-                        {dashboard.sublinks.map((sub) => (
-                          <li key={sub.id}>
-                            <Link
-                              href={`${dashboard.base}?tab=${sub.id}`}
-                              className={`${styles.drawerLink} ${dashboardActive && activeTab === sub.id ? styles.drawerLinkActive : ""}`}
-                              onClick={closeMenu}>
-                              {sub.label}
-                              {sub.id === "inbox" && notificationCount > 0 && (
-                                <span className={styles.drawerBadge}>{notificationCount > 9 ? "9+" : notificationCount}</span>
-                              )}
-                            </Link>
-                          </li>
-                        ))}
+                        {dashboard.sublinks.map((sub) => {
+                          if (sub.id === "inbox") {
+                            const inboxParentActive =
+                              searchParams.get("tab") === "inbox" && !searchParams.get("cat");
+                            return (
+                              <li key={sub.id}>
+                                <button
+                                  type="button"
+                                  className={`${styles.drawerLink} ${
+                                    inboxParentActive ? styles.drawerLinkActive : ""
+                                  }`}
+                                  onClick={() => setInboxOpen((v) => !v)}
+                                  aria-current={
+                                    searchParams.get("tab") === "inbox" ? "page" : undefined
+                                  }
+                                  aria-expanded={inboxOpen}>
+                                  {sub.label}
+                                  {notificationCount > 0 && (
+                                    <span className={styles.drawerBadge}>
+                                      {notificationCount > 9 ? "9+" : notificationCount}
+                                    </span>
+                                  )}
+                                  <span className={`${styles.drawerLinkChevron} ${inboxOpen ? styles.chevronOpen : ""}`}><Icon.chevronDown /></span>
+                                </button>
+                                {inboxOpen && (
+                                  <ul className={styles.drawerSublinks}>
+                                    {INBOX_CATEGORIES.map((cat) => {
+                                      const count = sections[cat.sectionKey] ?? 0;
+                                      const showBadge = count > 0;
+                                      const badgeCount = count > 99 ? "99+" : count;
+                                      const isActive =
+                                        searchParams.get("tab") === "inbox" &&
+                                        (searchParams.get("cat") || "mail") === cat.id;
+                                      return (
+                                        <li key={cat.id}>
+                                          <Link
+                                            href={`${dashboard.base}?tab=inbox&cat=${cat.id}`}
+                                            className={`${styles.drawerLink} ${
+                                              isActive ? styles.drawerLinkActive : ""
+                                            }`}
+                                            onClick={closeMenu}>
+                                            {cat.label}
+                                            {showBadge && (
+                                              <span className={styles.drawerBadge}>
+                                                {badgeCount}
+                                              </span>
+                                            )}
+                                          </Link>
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                )}
+                              </li>
+                            );
+                          }
+                          return (
+                            <li key={sub.id}>
+                              <Link
+                                href={`${dashboard.base}?tab=${sub.id}`}
+                                className={`${styles.drawerLink} ${dashboardActive && activeTab === sub.id ? styles.drawerLinkActive : ""}`}
+                                onClick={closeMenu}>
+                                {sub.label}
+                                {sub.id === "inbox" && notificationCount > 0 && (
+                                  <span className={styles.drawerBadge}>
+                                    {notificationCount > 9 ? "9+" : notificationCount}
+                                  </span>
+                                )}
+                              </Link>
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                   </li>

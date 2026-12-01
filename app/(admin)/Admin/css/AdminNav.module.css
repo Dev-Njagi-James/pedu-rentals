@@ -20,9 +20,6 @@
   flex-shrink: 0;
 }
 
-/* Hover expands only toward the content area on the right.
-   The sidebar width stays fixed; the icon stays put and the
-   label is revealed beside it. */
 .sidebar::before {
   content: "";
   position: absolute;
@@ -45,10 +42,6 @@
   min-width: 148px;
 }
 
-/* ─────────────────────────────────────────
-   UPLOAD LOCK — dims + blocks interaction
-   while a listing upload is in progress
-───────────────────────────────────────── */
 .sidebarDisabled {
   opacity: 0.45;
   pointer-events: none;
@@ -59,9 +52,6 @@
   pointer-events: none;
 }
 
-/* ─────────────────────────────────────────
-   NAV — sidebar icon rail
-───────────────────────────────────────── */
 .nav {
   display: flex;
   flex-direction: column;
@@ -72,6 +62,11 @@
   box-sizing: border-box;
   position: relative;
   z-index: 1;
+}
+
+.navItemWrapper {
+  position: relative;
+  width: 100%;
 }
 
 .navUtility {
@@ -167,8 +162,18 @@
   background: transparent;
 }
 
-/* Hidden in the collapsed rail. The label uses the same compact size in
-   both states; it is revealed without changing the icon position. */
+.navItemActiveText {
+  color: #DEA806;
+}
+
+.navItemActiveText .navIcon {
+  background: #ffffff;
+}
+
+.sidebarExpanded .navItemActiveText .navIcon {
+  background: transparent;
+}
+
 .navLabel {
   display: block;
   opacity: 0;
@@ -204,8 +209,62 @@
 }
 
 /* ─────────────────────────────────────────
+   INBOX SUBMENU (desktop rail, expanded)
+───────────────────────────────────────── */
+.navSubList {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 132px;
+  padding: 0;
+  margin-top: 6px;
+  margin-bottom: 8px;
+  margin-left: 16px;
+  list-style: none;
+  box-sizing: border-box;
+}
+
+.sidebarExpanded .navSubList {
+  display: flex;
+}
+
+.navSubItem {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  width: 132px;
+  height: 44px;
+  padding: 0 0 0 5px;
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  color: #4a4a4a;
+  cursor: pointer;
+  text-align: left;
+}
+
+.navSubItem .navLabel {
+  opacity: 1;
+  max-width: 100px;
+  margin-left: 6px;
+}
+
+.navSubItem:hover {
+  background: #f5f5f7;
+  color: #1a1a2e;
+}
+
+.navSubItemActive {
+  color: #DEA806;
+  background: #ffffff;
+  font-weight: 600;
+}
+
+
+/* ─────────────────────────────────────────
    CONTENT AREA
-   This is the ONLY thing that scrolls.
 ───────────────────────────────────────── */
 .content {
   flex: 1;
@@ -225,24 +284,18 @@
 }
 
 /* ─────────────────────────────────────────
-   MOBILE — hidden by default
+   MOBILE — base styles (hidden on desktop)
 ───────────────────────────────────────── */
-.backdrop {
+.mobileBackdrop {
   display: none;
 }
 
-.drawer {
-  display: none;
-}
-
-.mobileBar {
+.mobileDrawer {
   display: none;
 }
 
 /* ─────────────────────────────────────────
    740px — sidebar hidden, mobile drawer on
-   Root reverts to normal scroll so the fixed
-   bottom sheet / backdrop aren't clipped.
 ───────────────────────────────────────── */
 @media (max-width: 740px) {
   .root {

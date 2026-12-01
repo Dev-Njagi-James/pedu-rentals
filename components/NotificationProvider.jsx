@@ -21,6 +21,8 @@ export function NotificationProvider({ children }) {
   const originalTitleRef = useRef(null);
   const debounceRef = useRef(null);
   const mountedRef = useRef(false);
+  const sectionsRef = useRef({});
+  sectionsRef.current = sections;
 
   const fetchSummary = useCallback(async () => {
     try {
@@ -35,6 +37,7 @@ export function NotificationProvider({ children }) {
 
       const { sections: s, total: t, latest } = json;
       setSections(s);
+      sectionsRef.current = s;
       setTotal(t);
 
       if (latest && latest.id) {
@@ -107,27 +110,33 @@ export function NotificationProvider({ children }) {
   }, [total]);
 
   const markSeen = useCallback(async (sectionList) => {
-    const prev = { ...sections };
-    const lost = sectionList.reduce((sum, s) => sum + (prev[s] ?? 0), 0);
+    const currentSections = sectionsRef.current;
+    const filtered = sectionList.filter((s) => (currentSections[s] ?? 0) > 0);
+    if (filtered.length === 0) return;
+
+    const prev = { ...currentSections };
+    const lost = filtered.reduce((sum, s) => sum + (prev[s] ?? 0), 0);
     const optimistic = { ...prev };
-    sectionList.forEach((s) => { optimistic[s] = 0; });
+    filtered.forEach((s) => { optimistic[s] = 0; });
     setSections(optimistic);
+    sectionsRef.current = optimistic;
     setTotal((t) => Math.max(0, t - lost));
 
     try {
       const res = await fetch("/api/v1/notifications/seen", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sections: sectionList }),
+        body: JSON.stringify({ sections: filtered }),
       });
       if (!res.ok) throw new Error("seen failed");
       const data = await res.json();
       setSections(data.sections ?? {});
+      sectionsRef.current = data.sections ?? {};
       setTotal(data.total ?? 0);
     } catch {
       await fetchSummary();
     }
-  }, [sections, fetchSummary]);
+  }, [fetchSummary]);
 
   const refresh = useCallback(() => {
     return fetchSummary();
