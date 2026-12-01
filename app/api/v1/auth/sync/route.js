@@ -63,6 +63,7 @@ export async function POST(request) {
         if (!role) role = intendedRole;
     
     if (!listerUuid) {
+      const avatar_url = clerkUser.hasImage ? clerkUser.imageUrl : null;
       const { error: insertError } = await paymentsSupabase
         .from("users_table")
         .upsert(
@@ -71,6 +72,7 @@ export async function POST(request) {
             clerk_user_id: clerkUserId,
             lister_email: email,
             account_type: ROLE_LABELS[role] ?? "User",
+            ...(avatar_url ? { avatar_url } : {}),
           },
           { onConflict: "clerk_user_id", ignoreDuplicates: true },
         );

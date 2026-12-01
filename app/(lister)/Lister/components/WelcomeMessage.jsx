@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useId } from 'react';
+import { useUser } from '@clerk/nextjs';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import styles from '../css/WelcomeMessage.module.css';
 import Avatar from '@/components/Avatar';
@@ -10,6 +11,8 @@ const supabase = createBrowserSupabaseClient();
 const UNREAD_NOTIFICATIONS = 2;
 
 export default function WelcomeBanner() {
+  const { user } = useUser();
+  const clerkImage = user?.hasImage ? user.imageUrl : null;
   const [displayName, setDisplayName] = useState('');
   const [orgName, setOrgName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState(null);
@@ -205,7 +208,7 @@ export default function WelcomeBanner() {
           onClick={() => setAccountExpanded((v) => !v)}
         >
           <div className={styles.navAvatar}>
-            <Avatar imageUrl={avatarUrl} name={displayName || orgName || "Account"} size={32} />
+            <Avatar imageUrl={clerkImage || avatarUrl} name={displayName || orgName || "Account"} size={32} />
             <div className={styles.status} />
           </div>
           <svg

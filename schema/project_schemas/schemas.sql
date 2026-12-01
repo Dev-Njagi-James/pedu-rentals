@@ -105,6 +105,7 @@ create table public.users_table (
   phone_number text null,
   ward_name text null,
   clerk_user_id text null,
+  avatar_url text null,
   created_at timestamp with time zone not null default now(),
   account_type text not null default 'User'::text,
   constraint users_table_pkey primary key (lister_uuid),

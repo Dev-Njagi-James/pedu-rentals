@@ -50,16 +50,23 @@ export async function POST(request) {
     const clerkUserId = data.id;
     const imageUrl = data.has_image ? data.image_url : null;
 
-    const { error } = await paymentsSupabase
+    const { data, error } = await paymentsSupabase
       .from("users_table")
       .update({ avatar_url: imageUrl })
-      .eq("clerk_user_id", clerkUserId);
+      .eq("clerk_user_id", clerkUserId)
+      .select("clerk_user_id");
 
     if (error) {
       console.error("Failed to update avatar_url:", error.message);
       return NextResponse.json(
         { error: "Database update failed" },
         { status: 500 },
+      );
+    }
+
+    if (!data || data.length === 0) {
+      console.warn(
+        `Clerk webhook ${type}: no users_table row matched clerk_user_id ${clerkUserId}; avatar_url not persisted.`,
       );
     }
   }
