@@ -8,3 +8,4 @@ export const INBOX_CATEGORIES = [
 
 export const VALID_CATEGORIES = INBOX_CATEGORIES.map((c) => c.id);
 export const DEFAULT_CATEGORY = "mail";
+export const LISTER_CATEGORY_IDS = INBOX_CATEGORIES.map((c) => c.id);

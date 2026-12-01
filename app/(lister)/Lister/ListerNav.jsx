@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useNotifications } from "@/app/hooks/useNotifications";
+import { useSearchParams, useRouter } from "next/navigation";
 import styles from "./css/ListerNav.module.css";
+import { INBOX_CATEGORIES, LISTER_CATEGORY_IDS, DEFAULT_CATEGORY } from "@/app/(admin)/Admin/inboxCategories";
 
 const TABS = [
   { id: "listings", label: "Listings", iconName: "building-06" },
@@ -53,14 +55,36 @@ export default function ListerNav({
   const [active, setActive] = useState(defaultTab);
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const { sections } = useNotifications();
+  const searchParams = useSearchParams();
+  const router = useRouter();
 
   const currentActive = controlledTab ?? active;
+  const currentCat = searchParams.get("cat");
+
+  const getTabBadgeCount = (id) => {
+    if (id === "inbox") {
+      let sum = 0;
+      for (const key of Object.keys(sections)) {
+        if (key === "inbox" || key.startsWith("inbox.")) {
+          sum += sections[key] ?? 0;
+        }
+      }
+      return sum;
+    }
+    return sections[id] ?? 0;
+  };
 
   const selectTab = (id) => {
     if (disabled) return;
 
     setActive(id);
-    onTabChange?.(id);
+    if (id === "inbox") {
+      if (currentActive !== "inbox") {
+        router.push("/Lister?tab=inbox", { scroll: false });
+      }
+    } else {
+      onTabChange?.(id);
+    }
   };
 
   return (
@@ -79,28 +103,77 @@ export default function ListerNav({
         {/* main tabs */}
         <nav className={styles.nav} aria-label="Main navigation">
           {TABS.map(({ id, label, iconName }) => {
-            const section = id === "inbox" ? "inbox" : id;
-            const count = sections[section] ?? 0;
+            const count = getTabBadgeCount(id);
             const showBadge = count > 0;
             const badgeCount = count > 9 ? "9+" : count;
             const ariaLabel = showBadge ? `${label}, ${count} unread` : label;
+            const isTabActive = currentActive === id;
+            const isInbox = id === "inbox";
+
             return (
-              <button
-                key={id}
-                type="button"
-                className={`${styles.navItem} ${currentActive === id ? styles.navItemActive : ""}`}
-                onClick={() => selectTab(id)}
-                aria-label={ariaLabel}
-                title={label}
-                aria-current={currentActive === id ? "page" : undefined}>
-                <span className={styles.navIcon}>
-                  <HugeIcon name={iconName} size={20} />
-                  {showBadge && (
-                    <span className={styles.navBadge}>{badgeCount}</span>
-                  )}
-                </span>
-                <span className={styles.navLabel}>{label}</span>
-              </button>
+              <div key={id} className={styles.navItemWrapper}>
+                <button
+                  type="button"
+                  className={`${styles.navItem} ${
+                    isTabActive
+                      ? isInbox
+                        ? styles.navItemActiveText
+                        : styles.navItemActive
+                      : ""
+                  }`}
+                  onClick={() => selectTab(id)}
+                  aria-label={ariaLabel}
+                  title={label}
+                  aria-current={currentActive === id ? "page" : undefined}>
+                  <span className={styles.navIcon}>
+                    <HugeIcon name={iconName} size={20} />
+                    {showBadge && (
+                      <span className={styles.navBadge}>{badgeCount}</span>
+                    )}
+                  </span>
+                  <span className={styles.navLabel}>{label}</span>
+                </button>
+
+                {isInbox && (
+                  <div className={styles.navSubWrap}>
+                    <ul className={styles.navSubList}>
+                    {LISTER_CATEGORY_IDS.map((catId) => {
+                      const cat = INBOX_CATEGORIES.find((c) => c.id === catId);
+                      if (!cat) return null;
+                      const count = sections[cat.sectionKey] ?? 0;
+                      const showBadge = count > 0;
+                      const badgeCount = count > 9 ? "9+" : count;
+                      const isActive =
+                        currentActive === "inbox" &&
+                        (currentCat || DEFAULT_CATEGORY) === cat.id;
+                      return (
+                        <li key={cat.id}>
+                          <button
+                            type="button"
+                            className={`${styles.navSubItem} ${
+                              isActive ? styles.navSubItemActive : ""
+                            }`}
+                            onClick={() => {
+                              router.push(
+                                `/Lister?tab=inbox&cat=${cat.id}`,
+                                { scroll: false }
+                              );
+                            }}>
+                            <span className={styles.navIcon}>
+                              <HugeIcon name={cat.iconName} size={20} />
+                              {showBadge && (
+                                <span className={styles.navBadge}>{badgeCount}</span>
+                              )}
+                            </span>
+                            <span className={styles.navLabel}>{cat.label}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                    </ul>
+                  </div>
+                )}
+              </div>
             );
           })}
         </nav>

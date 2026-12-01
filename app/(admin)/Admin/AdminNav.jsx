@@ -156,8 +156,9 @@ export default function AdminNav({
                   <span className={styles.navLabel}>{label}</span>
                 </button>
 
-                {isInbox && sidebarHovered && (
-                  <ul className={styles.navSubList}>
+                {isInbox && (
+                  <div className={styles.navSubWrap}>
+                    <ul className={styles.navSubList}>
                     {INBOX_CATEGORIES.map((cat) => {
                       const count = sections[cat.sectionKey] ?? 0;
                       const showBadge = count > 0;
@@ -183,7 +184,8 @@ export default function AdminNav({
                         </li>
                       );
                     })}
-                  </ul>
+                    </ul>
+                  </div>
                 )}
               </div>
             );

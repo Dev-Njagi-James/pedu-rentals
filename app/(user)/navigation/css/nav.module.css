@@ -710,6 +710,34 @@
     background: rgba(0, 46, 255, 0.06);
   }
 
+  .drawerCollapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.32s ease;
+  }
+
+  .drawerCollapseOpen {
+    grid-template-rows: 1fr;
+  }
+
+  .drawerCollapseInner {
+    min-height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    transition: visibility 0.32s;
+  }
+
+  .drawerCollapseOpen > .drawerCollapseInner {
+    visibility: visible;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .drawerCollapse,
+    .drawerCollapseInner {
+      transition: none;
+    }
+  }
+
   .drawerDashboardLabel {
     cursor: default;
     width: 100%;
@@ -727,7 +755,7 @@
   }
 
   .drawerLinkChevron {
-    transition: transform 0.2s ease;
+    transition: transform 0.32s ease;
   }
 
   .drawerBadge {
