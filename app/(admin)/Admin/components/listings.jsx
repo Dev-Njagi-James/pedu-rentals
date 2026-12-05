@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { toast as sonnerToast } from "sonner";
 import { useRefresh } from "@/components/RefreshProvider";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import styles from "../css/listings.module.css";
 import PropertyCardV1 from "@/app/(user)/properties/components/PropertyCardV1";
 import {
@@ -22,7 +24,7 @@ const PRICE_BANDS = {
 };
 
 export default function AdminPropertiesDirectory() {
-  const { tick } = useRefresh();
+  const { tick, refresh } = useRefresh();
   const initial = getAdminCache(DEFAULT_KEY)?.data;
   const [items, setItems] = useState(initial?.items ?? []);
   const [facets, setFacets] = useState(
@@ -43,13 +45,9 @@ export default function AdminPropertiesDirectory() {
   const [sort, setSort] = useState("newest");
   const [selected, setSelected] = useState(null);
   const [deleting, setDeleting] = useState([]); // listing ids with a delete in flight
-  const [toast, setToast] = useState(null); // { kind: "info" | "success" | "error", text }
-
-  useEffect(() => {
-    if (!toast || toast.kind === "info") return;
-    const t = setTimeout(() => setToast(null), 4000);
-    return () => clearTimeout(t);
-  }, [toast]);
+  const [lapsedCount, setLapsedCount] = useState(0);
+  const [reinstating, setReinstating] = useState(false);
+  const [confirmLapsed, setConfirmLapsed] = useState(false);
 
   const visibleItems = items.filter((i) => !deleting.includes(i.listing_id));
 
@@ -74,11 +72,15 @@ const callAdmin = async (view, method, body) => {
   return json;
 };
 
-const handleUnpublish = async (view) =>
+const handleUnpublish = async (view) => {
   patchListing(view.id, await callAdmin(view, "PATCH", { action: "unpublish" }));
+  await loadLapsedCount();
+};
 
-const handleRepublish = async (view) =>
+const handleRepublish = async (view) => {
   patchListing(view.id, await callAdmin(view, "PATCH", { action: "republish" }));
+  await loadLapsedCount();
+};
 
 // Must reject on failure so the popup rolls the select back.
 const handleTagChange = async (tag, view) => {
@@ -91,7 +93,7 @@ const handleDelete = (view) => {
   if (deleting.includes(view.id)) return;
   setDeleting((d) => [...d, view.id]);
   setSelected(null);
-  setToast({ kind: "info", text: `Deleting "${view.title}"…` });
+  sonnerToast.info(`Deleting "${view.title}"…`);
 
   (async () => {
     try {
@@ -99,14 +101,53 @@ const handleDelete = (view) => {
       setItems((prev) => prev.filter((i) => i.listing_id !== view.id));
       setTotalItems((n) => Math.max(0, n - 1));
       invalidateAdminCache();
-      setToast({ kind: "success", text: "Listing deleted" });
+      sonnerToast.success("Listing deleted");
+      await loadLapsedCount();
     } catch (e) {
-      setToast({ kind: "error", text: `Delete failed: ${e.message}` });
+      sonnerToast.error(`Delete failed: ${e.message}`);
     } finally {
       setDeleting((d) => d.filter((x) => x !== view.id));
     }
   })();
 };
+  const loadLapsedCount = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v1/admin/listings/lapsed", {
+        cache: "no-store",
+      });
+      if (res.ok)
+        setLapsedCount((await res.json().catch(() => null))?.count ?? 0);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    loadLapsedCount();
+  }, [loadLapsedCount]);
+
+  const handleRepublishLapsed = async () => {
+    setReinstating(true);
+    try {
+      const res = await fetch("/api/v1/admin/listings/lapsed", {
+        method: "POST",
+      });
+      const result = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        throw new Error(result?.error || `Request failed (${res.status})`);
+      }
+
+      const n = result?.republished ?? lapsedCount;
+      sonnerToast.success(`Republished ${n} listing(s)`);
+      refresh();
+      await loadLapsedCount();
+    } catch (e) {
+      sonnerToast.error(e.message);
+    } finally {
+      setReinstating(false);
+      setConfirmLapsed(false);
+    }
+  };
+
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedQ(search);
@@ -216,6 +257,16 @@ const handleDelete = (view) => {
               <option value="pending">Pending</option>
               <option value="unpublished">Unpublished</option>
             </select>
+
+            <button
+              type="button"
+              onClick={() => setConfirmLapsed(true)}
+              disabled={lapsedCount === 0 || reinstating}
+              className={styles.republishLapsedBtn}>
+              {reinstating
+                ? "Reinstating..."
+                : `Republish lapsed (${lapsedCount})`}
+            </button>
 
             <select
               value={category}
@@ -368,20 +419,20 @@ const handleDelete = (view) => {
         />
       )}
 
-      {toast && (
-        <div
-          role="status"
-          className={`${styles.toast} ${
-            toast.kind === "error"
-              ? styles.toastError
-              : toast.kind === "success"
-                ? styles.toastSuccess
-                : ""
-          }`}>
-          {toast.text}
-        </div>
+      {confirmLapsed && (
+        <ConfirmDialog
+          title="Republish lapsed listings"
+          message={`Reinstate ${lapsedCount} lapsed listing(s) for 30 days? This gives each listing a new 30-day subscription.`}
+          confirmLabel={reinstating ? "Publishing..." : "Republish"}
+          cancelLabel="Cancel"
+          confirmVariant="green"
+          cancelVariant="red"
+          loading={reinstating}
+          onConfirm={handleRepublishLapsed}
+          onCancel={() => setConfirmLapsed(false)}
+        />
       )}
-      
+
     </div>
   );
 }

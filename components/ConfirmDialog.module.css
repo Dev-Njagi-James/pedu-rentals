@@ -1,0 +1,41 @@
+.confirmGreen.confirmGreen {
+  background: #2ecc5f;
+  color: black;
+  border: 1.5px solid #e0e0e8;
+}
+
+.confirmGreen.confirmGreen:hover {
+  border-color: #dea806;
+  color: #002eff;
+}
+
+.confirmGreen.confirmGreen:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cancelBase {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #6b7280;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 7px 16px;
+}
+
+.cancelRed.cancelRed {
+  color: #b91c1c;
+  background: none;
+  border: 1px solid #fca5a5;
+  border-radius: 4px;
+}
+
+.cancelRed.cancelRed:hover {
+  background: #fef2f2;
+}
+
+.cancelBase:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
