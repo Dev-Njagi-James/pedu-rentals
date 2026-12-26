@@ -15,6 +15,7 @@ import { NextResponse } from "next/server";
 import { paymentsSupabase } from "@/lib/supabase/paymentsClient";
 import { requireAuth } from "@/lib/auth/session";
 import { ScaleClient, ScaleError, ValidationError } from "@stravon/scale-sdk";
+import { QuotaExceededError, SubscriptionExpiredError } from "@/lib/scale/client";
 import { EDIT_WINDOW_DAYS } from "@/lib/constants";
 import { hasActiveSub } from "@/lib/listings/subscription";
 import { MAX_VIDEO_BYTES } from "@/lib/constants/uploadLimits";
@@ -258,6 +259,20 @@ export async function PATCH(request, { params }) {
   } catch (err) {
     if (err instanceof ValidationError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
+    }
+    if (
+      err instanceof SubscriptionExpiredError ||
+      err instanceof QuotaExceededError
+    ) {
+      console.error("[scale] storage blocked:", err.name, err.message);
+      return NextResponse.json(
+        {
+          error:
+            "Image uploads are temporarily unavailable. Please try again later or contact support.",
+          code: "uploads_unavailable",
+        },
+        { status: 503 },
+      );
     }
     if (err instanceof ScaleError) {
       return NextResponse.json({ error: err.message }, { status: 500 });

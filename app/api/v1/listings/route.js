@@ -10,6 +10,7 @@ import {
   ServerError,
   TimeoutError,
 } from "@stravon/scale-sdk";
+import { QuotaExceededError, SubscriptionExpiredError } from "@/lib/scale/client";
 import { MAX_VIDEO_BYTES } from "@/lib/constants/uploadLimits";
 
 const scale = new ScaleClient({ apiKey: process.env.SCALE_API_KEY });
@@ -301,6 +302,21 @@ export async function POST(request) {
 
     if (err instanceof TimeoutError) {
       return NextResponse.json({ error: err.message }, { status: 504 });
+    }
+
+    if (
+      err instanceof SubscriptionExpiredError ||
+      err instanceof QuotaExceededError
+    ) {
+      console.error("[scale] storage blocked:", err.name, err.message);
+      return NextResponse.json(
+        {
+          error:
+            "Image uploads are temporarily unavailable. Please try again later or contact support.",
+          code: "uploads_unavailable",
+        },
+        { status: 503 },
+      );
     }
 
     if (err instanceof ScaleError) {
