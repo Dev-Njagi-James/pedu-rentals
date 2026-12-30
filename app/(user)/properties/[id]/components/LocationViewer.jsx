@@ -7,7 +7,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { setWorkerUrl } from "maplibre-gl";
 
 import { ARCGIS_KEY, MAP_STYLE, SATELLITE_STYLE } from "@/lib/mapConfig";
-import { getMapStyle } from "@/lib/mapStyle";
+import { getMapStyle, ensureShieldImage } from "@/lib/mapStyle";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
 
@@ -59,7 +59,9 @@ export default function LocationViewer({ lat, lng }) {
         mapStyle={currentStyle}
         attributionControl={false}
         gestureHandling="cooperative"
-        onError={handleError}
+         onError={handleError}
+         onLoad={() => ensureShieldImage(mapRef.current)}
+         onStyleData={() => ensureShieldImage(mapRef.current)}
       >
         <Marker longitude={lng} latitude={lat}>
           <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#2563eb", border: "2px solid #fff", boxShadow: "0 0 0 2px #2563eb" }} />

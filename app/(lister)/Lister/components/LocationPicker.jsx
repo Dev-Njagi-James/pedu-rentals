@@ -8,7 +8,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import { BOUNDS, parseLocation, isInBounds, formatCoords } from "@/lib/location";
 import { ARCGIS_KEY, MAP_STYLE, SATELLITE_STYLE as esriStyle } from "@/lib/mapConfig";
-import { getMapStyle } from "@/lib/mapStyle";
+import { getMapStyle, ensureShieldImage } from "@/lib/mapStyle";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
 
@@ -557,20 +557,22 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
     <>
       <style>{`
         .lp-overlay { position: fixed; inset: 0; background: rgba(17,24,39,0.45); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-        .lp-modal { background: #fff; border-radius: 12px; width: 800px; max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.18); position: relative; }
-        .lp-map { position: relative; height: min(72vh, calc(100dvh - 200px)); min-height: 320px; overflow: hidden; }
-        .lp-map:fullscreen { height: 100vh; width: 100vw; }
-        .lp-map:-webkit-full-screen { height: 100vh; width: 100vw; }
+         .lp-modal { background: #fff; border-radius: 5px; width: 800px; max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column; overflow: visible; box-shadow: 0 8px 32px rgba(0,0,0,0.18); position: relative; }
+         .lp-map { position: relative; height: min(78dvh, calc(100dvh - 40px)); min-height: 320px; overflow: visible; border-radius: 5px; }
+         .lp-map-inner { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 5px; overflow: hidden; }
+         .lp-map .maplibregl-ctrl-top-right { top: 48px !important; }
+         .lp-map:fullscreen { height: 100vh; width: 100vw; border-radius: 0; }
+         .lp-map:-webkit-full-screen { height: 100vh; width: 100vw; border-radius: 0; }
         .lp-map-inner { position: absolute; inset: 0; width: 100%; height: 100%; }
         .lp-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #e5e7eb; flex-shrink: 0; }
         .lp-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid #e5e7eb; flex-shrink: 0; }
-        .lp-searchbox { position: absolute; top: 10px; left: 10px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,0.18); border-radius: 18px; background: #fff; overflow: visible; transition: width 200ms ease, border-radius 200ms ease, opacity 200ms ease; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
+         .lp-searchbox { position: absolute; top: 14px; left: 10px; z-index: 5; box-shadow: 0 1px 2px rgba(0,0,0,0.3), 0 2px 6px 2px rgba(0,0,0,0.15); border-radius: 18px; background: #fff; overflow: visible; transition: width 200ms ease, border-radius 200ms ease, opacity 200ms ease; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
         .lp-searchbox.expanded { width: 280px; max-width: calc(100% - 120px); height: auto; border-radius: 6px; display: block; justify-content: flex-start; }
         .lp-searchtrigger { width: 36px; height: 36px; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #111827; font-size: 18px; padding: 0; }
         .lp-searchtrigger:focus { outline: none; }
-        .lp-closebadge { position: absolute; top: -6px; right: -6px; width: 32px; height: 32px; padding: 0; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 7; }
+         .lp-closebadge { position: absolute; top: -16px; right: -16px; width: 32px; height: 32px; padding: 0; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 7; }
         .lp-closebadge-circle { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid #9ca3af; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: #111827; line-height: 1; }
-        .lp-searchrow { display: flex; gap: 4px; padding: 6px; }
+         .lp-searchrow { display: flex; gap: 4px; padding: 6px 14px 6px 6px; }
         .lp-searchrow input { flex: 1; min-width: 0; border: none; outline: none; font-size: 0.875rem; font-family: var(--font-geist-sans); color: #111827; background: transparent; }
         .lp-clearchip { border: none; background: transparent; cursor: pointer; color: #9ca3af; font-size: 1rem; padding: 0 4px; }
         .lp-resultsdropdown { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 6px 6px; max-height: none; overflow: visible; z-index: 6; }
@@ -588,8 +590,8 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
         }
         @media (max-width: 780px) {
           .lp-overlay { align-items: stretch; justify-content: stretch; }
-          .lp-modal { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; }
-          .lp-map { height: calc(100vh - 180px); }
+           .lp-modal { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+           .lp-map { height: 100dvh; border-radius: 0; }
           .lp-searchbox { width: 36px; }
           .lp-searchbox.expanded { width: calc(100% - 120px); max-width: calc(100% - 120px); }
         }
@@ -603,16 +605,8 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
+          aria-label="Pin location"
         >
-          <div className="lp-header">
-            <span style={{ fontWeight: 600, fontSize: "0.9375rem" }}>Pin location</span>
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <button type="button" style={buttonStyle} onClick={handleCancel}>
-                ✕
-              </button>
-            </div>
-          </div>
-
             <div className="lp-map" id="lp-map-container" onClick={() => { setListOpen(false); if (searchExpanded && !query.trim()) setSearchExpanded(false); }}>
             <div className="lp-map-inner">
               <MapGL
@@ -630,8 +624,8 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                     }
                     if (baseMapStyle !== MAP_STYLE) setBaseMapStyle(MAP_STYLE);
                   }}
-                 onLoad={() => collapseAttribution()}
-                 onStyleData={() => collapseAttribution()}
+                  onLoad={() => { collapseAttribution(); ensureShieldImage(mapRef.current); }}
+                  onStyleData={() => { collapseAttribution(); ensureShieldImage(mapRef.current); }}
                  onMove={(e) => {
                    const vs = e.viewState;
                    centerRef.current = { lat: vs.latitude, lng: vs.longitude };
@@ -770,7 +764,33 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
               </div>
             )}
 
-            <div style={{ position: "absolute", top: 107, right: 10, zIndex: 5, display: "flex", flexDirection: "column", gap: 8 }} onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={(e) => { e.stopPropagation(); if (document.fullscreenElement) document.exitFullscreen?.(); handleCancel(); }}
+              style={{
+                position: "absolute",
+                top: 10,
+                right: 10,
+                zIndex: 5,
+                width: 29,
+                height: 29,
+                padding: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "#fff",
+                border: "none",
+                borderRadius: 4,
+                boxShadow: "0 0 0 2px rgba(0,0,0,0.1)",
+                cursor: "pointer",
+                color: "#111827",
+              }}
+            >
+              ✕
+            </button>
+
+            <div style={{ position: "absolute", top: 156, right: 10, zIndex: 5, display: "flex", flexDirection: "column", gap: 8 }} onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
                 aria-label="Use my location"
