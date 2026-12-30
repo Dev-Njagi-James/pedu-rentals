@@ -167,6 +167,7 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
   const [listOpen, setListOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const [searchMarker, setSearchMarker] = useState(null);
+  const [searchExpanded, setSearchExpanded] = useState(false);
 
   const cacheRef = useRef(new Map());
   const abortRef = useRef(null);
@@ -478,6 +479,8 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
         e.preventDefault();
         if (listOpen) {
           setListOpen(false);
+        } else if (searchExpanded) {
+          setSearchExpanded(false);
         } else {
           onClose();
         }
@@ -519,6 +522,12 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
       .catch(() => setBaseMapStyle(MAP_STYLE));
   }, []);
 
+  useEffect(() => {
+    if (searchExpanded && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [searchExpanded]);
+
   const buttonStyle = {
     fontSize: "0.8125rem",
     fontWeight: 500,
@@ -555,7 +564,12 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
         .lp-map-inner { position: absolute; inset: 0; width: 100%; height: 100%; }
         .lp-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #e5e7eb; flex-shrink: 0; }
         .lp-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid #e5e7eb; flex-shrink: 0; }
-        .lp-searchbox { position: absolute; top: 10px; left: 10px; width: 280px; max-width: calc(100% - 120px); z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,0.18); border-radius: 6px; background: #fff; }
+        .lp-searchbox { position: absolute; top: 10px; left: 10px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,0.18); border-radius: 18px; background: #fff; overflow: visible; transition: width 200ms ease, border-radius 200ms ease, opacity 200ms ease; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
+        .lp-searchbox.expanded { width: 280px; max-width: calc(100% - 120px); height: auto; border-radius: 6px; display: block; justify-content: flex-start; }
+        .lp-searchtrigger { width: 36px; height: 36px; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #111827; font-size: 18px; padding: 0; }
+        .lp-searchtrigger:focus { outline: none; }
+        .lp-closebadge { position: absolute; top: -6px; right: -6px; width: 32px; height: 32px; padding: 0; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 7; }
+        .lp-closebadge-circle { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid #9ca3af; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: #111827; line-height: 1; }
         .lp-searchrow { display: flex; gap: 4px; padding: 6px; }
         .lp-searchrow input { flex: 1; min-width: 0; border: none; outline: none; font-size: 0.875rem; font-family: var(--font-geist-sans); color: #111827; background: transparent; }
         .lp-clearchip { border: none; background: transparent; cursor: pointer; color: #9ca3af; font-size: 1rem; padding: 0 4px; }
@@ -569,14 +583,18 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
         .lp-locbtn { position: absolute; bottom: 36px; right: 10px; z-index: 5; }
         .lp-msg { position: absolute; bottom: 10px; right: 10px; z-index: 5; max-width: 220px; }
         .lp-osm { font-size: 0.6875rem; color: #9ca3af; padding: 4px 10px 6px; }
+        @media (prefers-reduced-motion: reduce) {
+          .lp-searchbox { transition: none; }
+        }
         @media (max-width: 780px) {
           .lp-overlay { align-items: stretch; justify-content: stretch; }
           .lp-modal { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; }
           .lp-map { height: calc(100vh - 180px); }
-          .lp-searchbox { width: calc(100% - 120px); }
+          .lp-searchbox { width: 36px; }
+          .lp-searchbox.expanded { width: calc(100% - 120px); max-width: calc(100% - 120px); }
         }
         @media (max-width: 360px) {
-          .lp-searchbox { width: calc(100% - 90px); }
+          .lp-searchbox.expanded { width: calc(100% - 90px); max-width: calc(100% - 90px); }
         }
       `}</style>
       <div className="lp-overlay" onClick={handleCancel} onKeyDown={handleKeyDown}>
@@ -595,7 +613,7 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
             </div>
           </div>
 
-          <div className="lp-map" id="lp-map-container" onClick={() => setListOpen(false)}>
+            <div className="lp-map" id="lp-map-container" onClick={() => { setListOpen(false); if (searchExpanded && !query.trim()) setSearchExpanded(false); }}>
             <div className="lp-map-inner">
               <MapGL
                 ref={mapRef}
@@ -652,82 +670,97 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
               </MapGL>
             </div>
 
-            <div className="lp-searchbox" onClick={(e) => e.stopPropagation()}>
-              <div className="lp-searchrow">
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      runSearch();
-                    } else {
-                      handleListKeyDown(e);
-                    }
-                  }}
-                  placeholder="Search a place…"
-                />
-                {query && (
+            <div className={`lp-searchbox ${searchExpanded ? "expanded" : "collapsed"}`} onClick={(e) => e.stopPropagation()}>
+              {!searchExpanded && (
+                <button
+                  type="button"
+                  className="lp-searchtrigger"
+                  aria-label="Search a place"
+                  title="Search a place"
+                  onClick={(e) => { e.stopPropagation(); setSearchExpanded(true); }}
+                >
+                  <i className="hgi-stroke hgi-search-01" aria-hidden="true" />
+                </button>
+              )}
+              {searchExpanded && (
+                <>
+                  <div className="lp-searchrow">
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          runSearch();
+                        } else {
+                          handleListKeyDown(e);
+                        }
+                      }}
+                      placeholder="Search a place…"
+                    />
+                    <button type="button" style={{ ...buttonStyle, padding: "4px 10px", opacity: (searching || !query.trim()) ? 0.5 : 1, cursor: (searching || !query.trim()) ? "not-allowed" : "pointer" }} onClick={runSearch} disabled={searching || !query.trim()}>
+                      {searching ? "…" : "Search"}
+                    </button>
+                  </div>
                   <button
                     type="button"
-                    className="lp-clearchip"
-                    onClick={() => {
+                    className="lp-closebadge"
+                    aria-label="Close search"
+                    onClick={(e) => {
+                      e.stopPropagation();
                       setQuery("");
                       setResults([]);
                       setListOpen(false);
                       setNoResults(false);
                       setSearchError("");
+                      setSearchExpanded(false);
                     }}
-                    aria-label="Clear search"
                   >
-                    ×
+                    <span className="lp-closebadge-circle">×</span>
                   </button>
-                )}
-                <button type="button" style={{ ...buttonStyle, padding: "4px 10px" }} onClick={runSearch} disabled={searching}>
-                  {searching ? "…" : "Search"}
-                </button>
-              </div>
-              {listOpen && results.length > 0 && (
-                <div className="lp-resultsdropdown">
-                  {results.map((f, i) => {
-                    const name = f.properties?.name || f.properties?.street || "Unnamed";
-                    const area = f.properties?.city || f.properties?.state || f.properties?.county || "";
-                    return (
-                      <div
-                        key={i}
-                        className="lp-resultrow"
-                        tabIndex={0}
-                        onClick={() => handleSelectResult(f)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleSelectResult(f);
-                          }
-                        }}
-                        style={{ background: i === highlight ? "#f1f5f9" : undefined }}
-                        onMouseEnter={() => setHighlight(i)}
-                      >
-                        <span className="lp-resultpin">{featureIcon(classifyFeature(f))}</span>
-                        <div>
-                          <div className="lp-resultname">{name}</div>
-                          {featureSecondLine(f) && <div className="lp-resultarea">{featureSecondLine(f)}</div>}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <div className="lp-osm">© OpenStreetMap</div>
-                </div>
-              )}
-              {searching && (
-                <div style={{ padding: "4px 10px", fontSize: "0.75rem", color: "#6b7280" }}>Loading…</div>
-              )}
-              {noResults && !searching && !listOpen && (
-                <div style={{ padding: "4px 10px", fontSize: "0.75rem", color: "#6b7280" }}>No results</div>
-              )}
-              {searchError && !searching && !listOpen && (
-                <div style={{ padding: "4px 10px", fontSize: "0.75rem", color: "#b91c1c" }}>{searchError}</div>
+                  {listOpen && results.length > 0 && (
+                    <div className="lp-resultsdropdown">
+                      {results.map((f, i) => {
+                        const name = f.properties?.name || f.properties?.street || "Unnamed";
+                        const area = f.properties?.city || f.properties?.state || f.properties?.county || "";
+                        return (
+                          <div
+                            key={i}
+                            className="lp-resultrow"
+                            tabIndex={0}
+                            onClick={() => handleSelectResult(f)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleSelectResult(f);
+                              }
+                            }}
+                            style={{ background: i === highlight ? "#f1f5f9" : undefined }}
+                            onMouseEnter={() => setHighlight(i)}
+                          >
+                            <span className="lp-resultpin">{featureIcon(classifyFeature(f))}</span>
+                            <div>
+                              <div className="lp-resultname">{name}</div>
+                              {featureSecondLine(f) && <div className="lp-resultarea">{featureSecondLine(f)}</div>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      <div className="lp-osm">© OpenStreetMap</div>
+                    </div>
+                  )}
+                  {searching && (
+                    <div style={{ padding: "4px 10px", fontSize: "0.75rem", color: "#6b7280" }}>Loading…</div>
+                  )}
+                  {noResults && !searching && !listOpen && (
+                    <div style={{ padding: "4px 10px", fontSize: "0.75rem", color: "#6b7280" }}>No results</div>
+                  )}
+                  {searchError && !searching && !listOpen && (
+                    <div style={{ padding: "4px 10px", fontSize: "0.75rem", color: "#b91c1c" }}>{searchError}</div>
+                  )}
+                </>
               )}
             </div>
 
