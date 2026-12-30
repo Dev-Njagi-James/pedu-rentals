@@ -12,6 +12,7 @@ import {
 } from "@stravon/scale-sdk";
 import { QuotaExceededError, SubscriptionExpiredError } from "@/lib/scale/client";
 import { MAX_VIDEO_BYTES } from "@/lib/constants/uploadLimits";
+import { isValidLocation } from "@/lib/location";
 
 const scale = new ScaleClient({ apiKey: process.env.SCALE_API_KEY });
 
@@ -149,6 +150,13 @@ export async function POST(request) {
     if (missing.length > 0) {
       return NextResponse.json(
         { error: `Missing required fields: ${missing.join(", ")}` },
+        { status: 400 },
+      );
+    }
+
+    if (!isValidLocation(fields.property_location)) {
+      return NextResponse.json(
+        { error: "Location must be a Google Maps URL or a point within Greater Nairobi" },
         { status: 400 },
       );
     }

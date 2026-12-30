@@ -5,6 +5,10 @@ import { useQuery } from '@tanstack/react-query'
 import PropertyCard from '../../properties/components/PropertyCardV1'
 import ReviewPrompt from '../../properties/components/ReviewPrompt'
 import styles from '../css/TrendingListingsSection.module.css'
+import dynamic from 'next/dynamic'
+import { toEmbedUrl, parseLocation } from '@/lib/location'
+
+const LocationViewer = dynamic(() => import('../../properties/[id]/components/LocationViewer'), { ssr: false })
 
 async function fetchTrending() {
   const res = await fetch('/api/listings/trending')
@@ -101,20 +105,31 @@ export default function TrendingListingsSection() {
                 <button onClick={() => setWardPopup(null)}>&#x2715;</button>
               </div>
               <div className={styles.wardModalBody}>
-                {wardPopup.property_location ? (
-                  <iframe
-                    src={wardPopup.property_location}
-                    width="100%"
-                    height="100%"
-                    style={{ border: 'none', display: 'block' }}
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    title={`Map of ${wardPopup.ward_name}`}
-                  />
-                ) : (
+              {(() => {
+                const loc = parseLocation(wardPopup.property_location);
+                if (loc.type === 'url') {
+                  return (
+                    <iframe
+                      src={toEmbedUrl(wardPopup.property_location)}
+                      width="100%"
+                      height="100%"
+                      style={{ border: 'none', display: 'block' }}
+                      allowFullScreen
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      title={`Map of ${wardPopup.ward_name}`}
+                    />
+                  );
+                }
+                if (loc.type === 'coords') {
+                  return (
+                    <LocationViewer lat={loc.lat} lng={loc.lng} />
+                  );
+                }
+                return (
                   <p style={{ padding: '1rem' }}>No map available for this ward.</p>
-                )}
+                );
+              })()}
               </div>
             </div>
           </div>

@@ -15,9 +15,13 @@ import {
   isAdminCacheFresh,
 } from "@/lib/cache/adminCache";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { buildCdnImageUrl } from "@/lib/utils/cdnImage";
 import DescriptionRenderer from "@/app/(user)/properties/[id]/components/DescriptionRenderer";
 import Avatar from "@/components/Avatar";
+import { parseLocation, toEmbedUrl } from "@/lib/location";
+
+const LocationViewer = dynamic(() => import("@/app/(user)/properties/[id]/components/LocationViewer"), { ssr: false });
 
 const REVIEW_TAGS = [
   "Needs verification",
@@ -158,8 +162,9 @@ function toView(l) {
         })
       : null,
     overview: l.listing_description ?? null,
-    mapUrl: l.location_url ?? null,
+    mapUrl: toEmbedUrl(l.location_url),
     exactLocation: l.ward_location ?? null,
+    locationUrl: l.location_url ?? null,
     listingPhone: l.phone_number ?? null,
     reviewTag: l.review_tag ?? "",
     video: media?.video_url ?? null,
@@ -605,22 +610,38 @@ export default function PropertyAdminPopup({
             <section className="pap-card pap-location-card">
               <div className="pap-section-heading">
                 <h2>Property location</h2>
-                <span>{view.mapUrl ? "Exact pin" : "Approximate area"}</span>
+                {parseLocation(view.locationUrl)?.type === "coords" ? (
+                  <span>Exact pin</span>
+                ) : view.mapUrl ? (
+                  <span>Exact pin</span>
+                ) : (
+                  <span>Approximate area</span>
+                )}
               </div>
               {detailLoading ? (
                 <div className="pap-skeleton pap-map-frame" />
               ) : (
-                <iframe
-                  className="pap-map-frame"
-                  src={
-                    view.mapUrl ??
-                    `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=14&output=embed`
-                  }
-                  allowFullScreen
-                  title={`Map showing ${view.ward}`}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
+                <>
+                  {(parseLocation(view.locationUrl)?.type === "url") && (
+                    <iframe
+                      className="pap-map-frame"
+                      src={
+                        view.mapUrl ??
+                        `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=14&output=embed`
+                      }
+                      allowFullScreen
+                      title={`Map showing ${view.ward}`}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
+                  )}
+                  {(parseLocation(view.locationUrl)?.type === "coords") && (
+                    <LocationViewer
+                      lat={parseLocation(view.locationUrl).lat}
+                      lng={parseLocation(view.locationUrl).lng}
+                    />
+                  )}
+                </>
               )}
             </section>
           </main>

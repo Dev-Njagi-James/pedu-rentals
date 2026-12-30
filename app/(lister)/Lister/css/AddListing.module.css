@@ -256,6 +256,73 @@
   font-family: var(--font-geist-mono);
 }
 
+/* ── Location picker row ── */
+.locationRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.locationRow > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.locationBtn {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #111827;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 7px 14px;
+  cursor: pointer;
+  font-family: var(--font-geist-sans);
+  transition: border-color 0.15s, background 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.locationBtn:hover {
+  border-color: #f5a623;
+  background: #fffbeb;
+}
+
+.locationBtn:focus {
+  outline: none;
+  border-color: #f5a623;
+  box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.12);
+}
+
+.pickerContainer {
+  margin-top: 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.doneBtn {
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #fff;
+  background: #1a1a2e;
+  border: none;
+  border-radius: 4px;
+  padding: 7px 16px;
+  cursor: pointer;
+  font-family: var(--font-geist-sans);
+  transition: opacity 0.15s;
+}
+
+.doneBtn:hover {
+  opacity: 0.82;
+}
+
 /* ── Phone row ── */
 .phoneGroup {
   display: flex;
@@ -441,5 +508,16 @@
 @media (max-width: 780px) {
   .sectionsGrid {
     grid-template-columns: 1fr;
+  }
+  .locationRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .locationRow > input {
+    width: 100%;
+  }
+  .locationBtn {
+    width: 100%;
+    justify-content: center;
   }
 }

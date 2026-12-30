@@ -19,6 +19,7 @@ import { QuotaExceededError, SubscriptionExpiredError } from "@/lib/scale/client
 import { EDIT_WINDOW_DAYS } from "@/lib/constants";
 import { hasActiveSub } from "@/lib/listings/subscription";
 import { MAX_VIDEO_BYTES } from "@/lib/constants/uploadLimits";
+import { isValidLocation } from "@/lib/location";
 
 export const revalidate = 0;
 const scale = new ScaleClient({ apiKey: process.env.SCALE_API_KEY });
@@ -127,6 +128,13 @@ export async function PATCH(request, { params }) {
     if (missing.length > 0) {
       return NextResponse.json(
         { error: `Missing required fields: ${missing.join(", ")}` },
+        { status: 400 },
+      );
+    }
+
+    if (!isValidLocation(fields.property_location)) {
+      return NextResponse.json(
+        { error: "Location must be a Google Maps URL or a point within Greater Nairobi" },
         { status: 400 },
       );
     }
