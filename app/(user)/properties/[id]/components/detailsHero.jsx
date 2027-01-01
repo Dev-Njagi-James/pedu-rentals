@@ -22,6 +22,7 @@ import { useContactAccess, activateWithToast } from "@/lib/contact/accessStore";
 import { useIsAdmin } from "@/lib/auth/useIsAdmin";
 import Avatar from "@/components/Avatar";
 import { parseLocation, toEmbedUrl } from "@/lib/location";
+import { hasWebGL2 } from "@/lib/webgl";
 
 function PlayIcon() {
   return (
@@ -153,6 +154,18 @@ export default function PropertyDetails({ listing }) {
   const [overviewRef, overviewVisible] = useRevealOnScroll();
   const [locationRef, locationVisible] = useRevealOnScroll();
   const [reviewsRef, reviewsVisible] = useRevealOnScroll();
+
+  const mapWrapRef = useRef(null);
+  const [canFullscreen, setCanFullscreen] = useState(false);
+  const [webgl2, setWebgl2] = useState(null);
+  useEffect(() => { setWebgl2(hasWebGL2()); }, []);
+  useEffect(() => {
+    setCanFullscreen(Boolean(document.fullscreenEnabled));
+  }, []);
+  const toggleMapFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else mapWrapRef.current?.requestFullscreen();
+  };
 
   const ward_location = contact?.ward_location ?? null;
   const phone_number = contact?.phone_number ?? null;
@@ -729,7 +742,14 @@ export default function PropertyDetails({ listing }) {
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>Location</h2>
 
-        <div className={styles.mapWrap}>
+        <div ref={mapWrapRef} className={styles.mapWrap}>
+          {canFullscreen && contactStatus === "ok" &&
+            ["url", "coords"].includes(parseLocation(property_location)?.type) && (
+            <button type="button" className={styles.mapFsBtn}
+              onClick={toggleMapFullscreen} aria-label="Toggle full screen">
+              <i className="hgi-stroke hgi-full-screen" aria-hidden="true" />
+            </button>
+          )}
           {contactStatus === "ok" ? (
             <>
               {(parseLocation(property_location)?.type === "url") && (
@@ -743,7 +763,17 @@ export default function PropertyDetails({ listing }) {
                 />
               )}
               {(parseLocation(property_location)?.type === "coords") && (
-                <LocationViewer lat={parseLocation(property_location).lat} lng={parseLocation(property_location).lng} />
+                webgl2 === false ? (
+                  <iframe
+                    src={`https://maps.google.com/maps?q=${parseLocation(property_location).lat},${parseLocation(property_location).lng}&z=17&output=embed`}
+                    className={styles.mapIframe}
+                    allowFullScreen
+                    loading="lazy"
+                    title="Property location map"
+                  />
+                ) : webgl2 ? (
+                  <LocationViewer lat={parseLocation(property_location).lat} lng={parseLocation(property_location).lng} />
+                ) : null
               )}
               {(parseLocation(property_location)?.type !== "url" && parseLocation(property_location)?.type !== "coords") && (
                 <div className={styles.mapEmpty}>Map location not provided</div>
