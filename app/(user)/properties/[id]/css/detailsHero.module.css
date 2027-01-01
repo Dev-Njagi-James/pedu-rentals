@@ -465,6 +465,10 @@ button.locationState:disabled {
   display: block;
 }
 
+.mapWrap :global(.maplibregl-ctrl-bottom-left) {
+  bottom: 92px;
+}
+
 .mapEmpty {
   box-sizing: border-box;
   width: 100%;

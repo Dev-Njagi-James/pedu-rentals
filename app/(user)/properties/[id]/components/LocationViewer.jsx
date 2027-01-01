@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useRef, useState, useEffect } from "react";
-import MapGL, { Marker, NavigationControl } from "react-map-gl/maplibre";
+import MapGL, {
+  Marker,
+  NavigationControl,
+  AttributionControl,
+} from "react-map-gl/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { setWorkerUrl } from "maplibre-gl";
@@ -82,6 +86,7 @@ export default function LocationViewer({ lat, lng }) {
           <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#2563eb", border: "2px solid #fff", boxShadow: "0 0 0 2px #2563eb" }} />
         </Marker>
         <NavigationControl position="top-right" />
+        <AttributionControl compact position="bottom-left" />
       </MapGL>
 
       {SATELLITE_STYLE && !satelliteFailed && (
