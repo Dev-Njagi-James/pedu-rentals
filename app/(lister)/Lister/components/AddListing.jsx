@@ -3,6 +3,7 @@
 
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import CheckoutPopup from "./CheckoutPopup";
@@ -12,6 +13,12 @@ import styles from "../css/AddListing.module.css";
 import { uploadListingMedia } from "@/lib/uploadMedia";
 import { invalidateMyListingsCache } from "@/lib/cache/myListingsCache";
 import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS } from "@/lib/constants/uploadLimits";
+import { isValidLocation, parseLocation, formatCoords } from "@/lib/location";
+
+const LocationPicker = dynamic(
+  () => import("./LocationPicker").then((mod) => mod.default),
+  { ssr: false },
+);
 
 /* ─── Icon primitive ─── */
 const Icon = ({ d, className }) => (
@@ -283,14 +290,6 @@ const DiscardPopup = ({ onContinue, onDiscard }) => (
   </div>
 );
 
-const extractGoogleMapsUrl = (input) => {
-  if (!input) return "";
-  const trimmed = input.trim();
-  const srcMatch = trimmed.match(/src=["']([^"']+)["']/);
-  if (srcMatch) return srcMatch[1];
-  return trimmed.replace(/^["']|["']$/g, "");
-};
-
 const isHeic = (file) =>
   file.type === "image/heic" ||
   file.type === "image/heif" ||
@@ -348,6 +347,7 @@ export default function AddListing({
   const [errors, setErrors] = useState({});
   const [isDirty, setIsDirty] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
+  const [showPicker, setShowPicker] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(null);
@@ -451,9 +451,7 @@ export default function AddListing({
 
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
-    const normalized =
-      name === "property_location" ? extractGoogleMapsUrl(value) : value;
-    setForm((prev) => ({ ...prev, [name]: normalized }));
+    setForm((prev) => ({ ...prev, [name]: value }));
     setIsDirty(true);
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   }, []);
@@ -759,9 +757,9 @@ export default function AddListing({
 
     if (
       form.property_location &&
-      !form.property_location.includes("google.com/maps")
+      !isValidLocation(form.property_location)
     ) {
-      errs.property_location = "Must be a Google Maps embed URL";
+      errs.property_location = "Must be a valid location";
     }
 
     form.images.forEach((file, i) => {
@@ -1331,16 +1329,68 @@ export default function AddListing({
                   placeholder="e.g. Opposite Total Petrol Station"
                   hint="Specific street or landmark within the ward"
                 />
-                <FieldInput
-                  icon="link"
-                  label="Google Maps Location(URL)"
-                  name="property_location"
-                  value={form.property_location}
-                  onChange={handleChange}
-                  errors={errors}
-                  placeholder="https://www.google.com/maps/embed?pb=..."
-                  hint="Paste the embed URL from Google Maps → Share → Embed a map"
-                />
+                <div className={styles.fieldRow}>
+                  <Icon d={icons.map} />
+                  <div className={styles.fieldBody}>
+                    <label
+                      className={styles.fieldLabel}
+                      htmlFor="property_location">
+                      Property Location
+                    </label>
+                    <div className={styles.locationRow}>
+                      <input
+                        id="property_location"
+                        name="property_location"
+                        readOnly
+                        value={(() => {
+                          const v = form.property_location;
+                          if (!v) return "";
+                          if (isValidLocation(v)) {
+                            const loc = parseLocation(v);
+                            if (loc.type === "url")
+                              return "Saved Google Maps link";
+                            return formatCoords(loc);
+                          }
+                          return v;
+                        })()}
+                        placeholder="No location selected"
+                        className={`${styles.fieldInput} ${errors.property_location ? styles.error : ""}`}
+                      />
+                      <button
+                        type="button"
+                        className={styles.locationBtn}
+                        onClick={() => setShowPicker(true)}>
+                        <Icon d={icons.map} />
+                        {form.property_location && form.property_location.trim()
+                          ? "Change location"
+                          : "Pin location"}
+                      </button>
+                    </div>
+                    {showPicker && (
+                      <LocationPicker
+                        open={showPicker}
+                        value={form.property_location || ""}
+                        onConfirm={(coords) => {
+                          setForm((prev) => ({
+                            ...prev,
+                            property_location: coords,
+                          }));
+                          setErrors((prev) => ({
+                            ...prev,
+                            property_location: undefined,
+                          }));
+                          setShowPicker(false);
+                        }}
+                        onClose={() => setShowPicker(false)}
+                      />
+                    )}
+                    {errors.property_location && (
+                      <span className={styles.fieldError}>
+                        {errors.property_location}
+                      </span>
+                    )}
+                  </div>
+                </div>
                 <FieldSelect
                   icon="grid"
                   label="Property Category"

@@ -2,12 +2,15 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import StarRatingInput from "./starRatingInput";
 import styles from "../css/detailsHero.module.css";
 import DescriptionRenderer from "./DescriptionRenderer";
 import { buildCdnImageUrl } from "@/lib/utils/cdnImage";
 import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 import { initPostHogClient, posthog } from "@/lib/analytics/posthog-client";
+
+const LocationViewer = dynamic(() => import("./LocationViewer"), { ssr: false });
 import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import {
@@ -18,12 +21,7 @@ import {
 import { useContactAccess, activateWithToast } from "@/lib/contact/accessStore";
 import { useIsAdmin } from "@/lib/auth/useIsAdmin";
 import Avatar from "@/components/Avatar";
-
-function convertToEmbedUrl(url) {
-  if (!url) return null;
-  if (url.includes("/maps/embed")) return url;
-  return url;
-}
+import { parseLocation, toEmbedUrl } from "@/lib/location";
 
 function PlayIcon() {
   return (
@@ -159,7 +157,7 @@ export default function PropertyDetails({ listing }) {
   const ward_location = contact?.ward_location ?? null;
   const phone_number = contact?.phone_number ?? null;
   const property_location = contact?.location_url ?? null;
-  const embedUrl = convertToEmbedUrl(property_location);
+  const embedUrl = toEmbedUrl(property_location);
   const furnished = property_interior?.toLowerCase();
 
   const mediaItems = (media ?? [])
@@ -732,15 +730,25 @@ export default function PropertyDetails({ listing }) {
         <h2 className={styles.sectionTitle}>Location</h2>
 
         <div className={styles.mapWrap}>
-          {contactStatus === "ok" && embedUrl ? (
-            <iframe
-              src={embedUrl}
-              className={styles.mapIframe}
-              allowFullScreen
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              title="Property location map"
-            />
+          {contactStatus === "ok" ? (
+            <>
+              {(parseLocation(property_location)?.type === "url") && (
+                <iframe
+                  src={embedUrl}
+                  className={styles.mapIframe}
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  title="Property location map"
+                />
+              )}
+              {(parseLocation(property_location)?.type === "coords") && (
+                <LocationViewer lat={parseLocation(property_location).lat} lng={parseLocation(property_location).lng} />
+              )}
+              {(parseLocation(property_location)?.type !== "url" && parseLocation(property_location)?.type !== "coords") && (
+                <div className={styles.mapEmpty}>Map location not provided</div>
+              )}
+            </>
           ) : (
             <div
               className={`${styles.mapEmpty} ${

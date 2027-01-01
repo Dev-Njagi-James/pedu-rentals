@@ -37,7 +37,7 @@ export default function RootLayout({ children }) {
       <head>
         <link
           rel="stylesheet"
-          href="https://cdn.hugeicons.com/font/hgi-stroke-rounded.css"
+          href="https://use.hugeicons.com/font/icons.css"
         />
         <script
           type="application/ld+json"
