@@ -14,6 +14,8 @@ import { uploadListingMedia } from "@/lib/uploadMedia";
 import { invalidateMyListingsCache } from "@/lib/cache/myListingsCache";
 import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS } from "@/lib/constants/uploadLimits";
 import { isValidLocation, parseLocation, formatCoords } from "@/lib/location";
+import { hasWebGL2 } from "@/lib/webgl";
+import LocationPasteField from "./LocationPasteField";
 
 const LocationPicker = dynamic(
   () => import("./LocationPicker").then((mod) => mod.default),
@@ -348,6 +350,8 @@ export default function AddListing({
   const [isDirty, setIsDirty] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
+  const [webgl2, setWebgl2] = useState(true);
+  useEffect(() => { setWebgl2(hasWebGL2()); }, []);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(null);
@@ -1337,40 +1341,10 @@ export default function AddListing({
                       htmlFor="property_location">
                       Property Location
                     </label>
-                    <div className={styles.locationRow}>
-                      <input
-                        id="property_location"
-                        name="property_location"
-                        readOnly
-                        value={(() => {
-                          const v = form.property_location;
-                          if (!v) return "";
-                          if (isValidLocation(v)) {
-                            const loc = parseLocation(v);
-                            if (loc.type === "url")
-                              return "Saved Google Maps link";
-                            return formatCoords(loc);
-                          }
-                          return v;
-                        })()}
-                        placeholder="No location selected"
-                        className={`${styles.fieldInput} ${errors.property_location ? styles.error : ""}`}
-                      />
-                      <button
-                        type="button"
-                        className={styles.locationBtn}
-                        onClick={() => setShowPicker(true)}>
-                        <Icon d={icons.map} />
-                        {form.property_location && form.property_location.trim()
-                          ? "Change location"
-                          : "Pin location"}
-                      </button>
-                    </div>
-                    {showPicker && (
-                      <LocationPicker
-                        open={showPicker}
+                    {webgl2 === false ? (
+                      <LocationPasteField
                         value={form.property_location || ""}
-                        onConfirm={(coords) => {
+                        onChange={(coords) => {
                           setForm((prev) => ({
                             ...prev,
                             property_location: coords,
@@ -1379,10 +1353,58 @@ export default function AddListing({
                             ...prev,
                             property_location: undefined,
                           }));
-                          setShowPicker(false);
                         }}
-                        onClose={() => setShowPicker(false)}
                       />
+                    ) : (
+                      <>
+                        <div className={styles.locationRow}>
+                          <input
+                            id="property_location"
+                            name="property_location"
+                            readOnly
+                            value={(() => {
+                              const v = form.property_location;
+                              if (!v) return "";
+                              if (isValidLocation(v)) {
+                                const loc = parseLocation(v);
+                                if (loc.type === "url")
+                                  return "Saved Google Maps link";
+                                return formatCoords(loc);
+                              }
+                              return v;
+                            })()}
+                            placeholder="No location selected"
+                            className={`${styles.fieldInput} ${errors.property_location ? styles.error : ""}`}
+                          />
+                          <button
+                            type="button"
+                            className={styles.locationBtn}
+                            onClick={() => setShowPicker(true)}>
+                            <Icon d={icons.map} />
+                            {form.property_location && form.property_location.trim()
+                              ? "Change location"
+                              : "Pin location"}
+                          </button>
+                        </div>
+                        {showPicker && (
+                          <LocationPicker
+                            open={showPicker}
+                            value={form.property_location || ""}
+                            onConfirm={(coords) => {
+                              setForm((prev) => ({
+                                ...prev,
+                                property_location: coords,
+                              }));
+                              setErrors((prev) => ({
+                                ...prev,
+                                property_location: undefined,
+                              }));
+                              setShowPicker(false);
+                            }}
+                            onClose={() => setShowPicker(false)}
+                          />
+                        )}
+                      </>
                     )}
                     {errors.property_location && (
                       <span className={styles.fieldError}>

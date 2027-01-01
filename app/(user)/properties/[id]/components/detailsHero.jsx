@@ -22,6 +22,7 @@ import { useContactAccess, activateWithToast } from "@/lib/contact/accessStore";
 import { useIsAdmin } from "@/lib/auth/useIsAdmin";
 import Avatar from "@/components/Avatar";
 import { parseLocation, toEmbedUrl } from "@/lib/location";
+import { hasWebGL2 } from "@/lib/webgl";
 
 function PlayIcon() {
   return (
@@ -156,6 +157,8 @@ export default function PropertyDetails({ listing }) {
 
   const mapWrapRef = useRef(null);
   const [canFullscreen, setCanFullscreen] = useState(false);
+  const [webgl2, setWebgl2] = useState(null);
+  useEffect(() => { setWebgl2(hasWebGL2()); }, []);
   useEffect(() => {
     setCanFullscreen(Boolean(document.fullscreenEnabled));
   }, []);
@@ -760,7 +763,17 @@ export default function PropertyDetails({ listing }) {
                 />
               )}
               {(parseLocation(property_location)?.type === "coords") && (
-                <LocationViewer lat={parseLocation(property_location).lat} lng={parseLocation(property_location).lng} />
+                webgl2 === false ? (
+                  <iframe
+                    src={`https://maps.google.com/maps?q=${parseLocation(property_location).lat},${parseLocation(property_location).lng}&z=17&output=embed`}
+                    className={styles.mapIframe}
+                    allowFullScreen
+                    loading="lazy"
+                    title="Property location map"
+                  />
+                ) : webgl2 ? (
+                  <LocationViewer lat={parseLocation(property_location).lat} lng={parseLocation(property_location).lng} />
+                ) : null
               )}
               {(parseLocation(property_location)?.type !== "url" && parseLocation(property_location)?.type !== "coords") && (
                 <div className={styles.mapEmpty}>Map location not provided</div>
