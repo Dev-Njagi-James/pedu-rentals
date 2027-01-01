@@ -166,7 +166,6 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
   const [noResults, setNoResults] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
-  const [searchMarker, setSearchMarker] = useState(null);
   const [searchExpanded, setSearchExpanded] = useState(false);
 
   const cacheRef = useRef(new Map());
@@ -221,7 +220,6 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
       setNoResults(false);
       setSearchError("");
       setListOpen(false);
-      setSearchMarker(null);
       cacheRef.current.clear();
     }
   }, [open, value]);
@@ -237,6 +235,13 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
       return;
     }
     const q = query.trim();
+    if (parseLocation(q).type === "coords") {
+      setResults([]);
+      setNoResults(false);
+      setSearchError("");
+      setListOpen(false);
+      return;
+    }
     if (q.length < 3) {
       setResults([]);
       setNoResults(false);
@@ -311,7 +316,6 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
       if (!isInBounds({ lat, lng })) return;
       const next = formatCoords({ lat, lng });
       setDraft(next);
-      setSearchMarker(null);
     },
     []
   );
@@ -332,7 +336,6 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
       if (!isInBounds({ lat, lng })) return;
       const next = formatCoords({ lat, lng });
       setDraft(next);
-      setSearchMarker(null);
     },
     [draftHasCoords]
   );
@@ -362,10 +365,7 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
         }
         const next = formatCoords({ lat, lng });
         setDraft(next);
-        setSearchMarker(null);
-        if (mode === "map" && mapRef.current) {
-          mapRef.current.flyTo({ center: [lng, lat], zoom: 17 });
-        }
+        mapRef.current?.flyTo({ center: [lng, lat], zoom: 17 });
       },
       (err) => {
         if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -380,7 +380,7 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
-  }, [mode]);
+  }, []);
 
   const switchToSatellite = useCallback(() => {
     if (ARCGIS_KEY) {
@@ -411,6 +411,21 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
   const runSearch = useCallback(async () => {
     const q = query.trim();
     if (!q) return;
+    const typed = parseLocation(q);
+    if (typed.type === "coords") {
+      if (abortRef.current) abortRef.current.abort();
+      setResults([]);
+      setListOpen(false);
+      setNoResults(false);
+      if (!isInBounds(typed)) {
+        setSearchError("Coordinates are outside Greater Nairobi");
+        return;
+      }
+      setSearchError("");
+      setDraft(formatCoords(typed));
+      mapRef.current?.flyTo({ center: [typed.lng, typed.lat], zoom: 17 });
+      return;
+    }
     manualSearchRef.current = true;
     if (abortRef.current) abortRef.current.abort();
     const controller = new AbortController();
@@ -453,11 +468,9 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
     skipSearchRef.current = true;
     setQuery(feature.properties?.name || feature.properties?.street || "");
     setListOpen(false);
-    setSearchMarker({ lat, lng });
-    if (mode === "map" && mapRef.current) {
-      mapRef.current.flyTo({ center: [lng, lat], zoom });
-    }
-  }, [mode]);
+    setDraft(formatCoords({ lat, lng }));
+    mapRef.current?.flyTo({ center: [lng, lat], zoom });
+  }, []);
 
   const handleConfirm = useCallback(() => {
     if (!canConfirm) return;
@@ -599,49 +612,74 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
           .lp-searchbox.expanded { width: calc(100% - 90px); max-width: calc(100% - 90px); }
         }
       `}</style>
-      <div className="lp-overlay" onClick={handleCancel} onKeyDown={handleKeyDown}>
+      <div
+        className="lp-overlay"
+        onClick={handleCancel}
+        onKeyDown={handleKeyDown}>
         <div
           className="lp-modal"
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
-          aria-label="Pin location"
-        >
-            <div className="lp-map" id="lp-map-container" onClick={() => { setListOpen(false); if (searchExpanded && !query.trim()) setSearchExpanded(false); }}>
+          aria-label="Pin location">
+          <div
+            className="lp-map"
+            id="lp-map-container"
+            onClick={() => {
+              setListOpen(false);
+              if (searchExpanded && !query.trim()) setSearchExpanded(false);
+            }}>
             <div className="lp-map-inner">
               <MapGL
                 ref={mapRef}
                 initialViewState={initialViewState}
                 style={{ width: "100%", height: "100%" }}
-                 mapStyle={mode === "satellite" && ARCGIS_KEY ? esriStyle : baseMapStyle}
-                 attributionControl={false}
-                 maxBounds={maxBounds}
-                 onClick={handleClick}
-                  onError={(e) => {
-                    if (mode === "satellite" && ARCGIS_KEY) {
-                      setMode("map");
-                      setMessage("Satellite imagery unavailable. Using Map view.");
-                    }
-                    if (baseMapStyle !== MAP_STYLE) setBaseMapStyle(MAP_STYLE);
-                  }}
-                  onLoad={() => { collapseAttribution(); ensureShieldImage(mapRef.current); }}
-                  onStyleData={() => { collapseAttribution(); ensureShieldImage(mapRef.current); }}
-                 onMove={(e) => {
-                   const vs = e.viewState;
-                   centerRef.current = { lat: vs.latitude, lng: vs.longitude };
-                   zoomRef.current = Math.round(vs.zoom);
-                 }}
-                 onMoveEnd={(e) => {
-                   const vs = e.viewState;
-                   setCenter({ lat: vs.latitude, lng: vs.longitude });
-                   const z = Math.round(vs.zoom);
-                   const n = Math.pow(2, z);
-                   const x = Math.floor((vs.longitude + 180) / 360 * n);
-                   const latRad = (vs.latitude * Math.PI) / 180;
-                   const y = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n);
-                   setTileUrl(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`);
-                 }}
-              >
+                mapStyle={
+                  mode === "satellite" && ARCGIS_KEY ? esriStyle : baseMapStyle
+                }
+                attributionControl={false}
+                maxBounds={maxBounds}
+                onClick={handleClick}
+                onError={(e) => {
+                  if (mode === "satellite" && ARCGIS_KEY) {
+                    setMode("map");
+                    setMessage(
+                      "Satellite imagery unavailable. Using Map view.",
+                    );
+                  }
+                  if (baseMapStyle !== MAP_STYLE) setBaseMapStyle(MAP_STYLE);
+                }}
+                onLoad={() => {
+                  collapseAttribution();
+                  ensureShieldImage(mapRef.current);
+                }}
+                onStyleData={() => {
+                  collapseAttribution();
+                  ensureShieldImage(mapRef.current);
+                }}
+                onMove={(e) => {
+                  const vs = e.viewState;
+                  centerRef.current = { lat: vs.latitude, lng: vs.longitude };
+                  zoomRef.current = Math.round(vs.zoom);
+                }}
+                onMoveEnd={(e) => {
+                  const vs = e.viewState;
+                  setCenter({ lat: vs.latitude, lng: vs.longitude });
+                  const z = Math.round(vs.zoom);
+                  const n = Math.pow(2, z);
+                  const x = Math.floor(((vs.longitude + 180) / 360) * n);
+                  const latRad = (vs.latitude * Math.PI) / 180;
+                  const y = Math.floor(
+                    ((1 -
+                      Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) /
+                        Math.PI) /
+                      2) *
+                      n,
+                  );
+                  setTileUrl(
+                    `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
+                  );
+                }}>
                 {markerPosition && (
                   <Marker
                     longitude={markerPosition[0]}
@@ -651,28 +689,24 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                     onDragEnd={handleDragEnd}
                   />
                 )}
-                {searchMarker && (
-                  <Marker
-                    longitude={searchMarker.lng}
-                    latitude={searchMarker.lat}
-                  >
-                    <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#2563eb", border: "2px solid #fff", boxShadow: "0 0 0 2px #2563eb" }} />
-                  </Marker>
-                )}
                 <NavigationControl position="top-right" />
                 <AttributionControl compact />
               </MapGL>
             </div>
 
-            <div className={`lp-searchbox ${searchExpanded ? "expanded" : "collapsed"}`} onClick={(e) => e.stopPropagation()}>
+            <div
+              className={`lp-searchbox ${searchExpanded ? "expanded" : "collapsed"}`}
+              onClick={(e) => e.stopPropagation()}>
               {!searchExpanded && (
                 <button
                   type="button"
                   className="lp-searchtrigger"
                   aria-label="Search a place"
                   title="Search a place"
-                  onClick={(e) => { e.stopPropagation(); setSearchExpanded(true); }}
-                >
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSearchExpanded(true);
+                  }}>
                   <i className="hgi-stroke hgi-search-01" aria-hidden="true" />
                 </button>
               )}
@@ -692,9 +726,21 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                           handleListKeyDown(e);
                         }
                       }}
-                      placeholder="Search a place…"
+                      placeholder="Search map"
                     />
-                    <button type="button" style={{ ...buttonStyle, padding: "4px 10px", opacity: (searching || !query.trim()) ? 0.5 : 1, cursor: (searching || !query.trim()) ? "not-allowed" : "pointer" }} onClick={runSearch} disabled={searching || !query.trim()}>
+                    <button
+                      type="button"
+                      style={{
+                        ...buttonStyle,
+                        padding: "4px 10px",
+                        opacity: searching || !query.trim() ? 0.5 : 1,
+                        cursor:
+                          searching || !query.trim()
+                            ? "not-allowed"
+                            : "pointer",
+                      }}
+                      onClick={runSearch}
+                      disabled={searching || !query.trim()}>
                       {searching ? "…" : "Search"}
                     </button>
                   </div>
@@ -710,15 +756,21 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                       setNoResults(false);
                       setSearchError("");
                       setSearchExpanded(false);
-                    }}
-                  >
+                    }}>
                     <span className="lp-closebadge-circle">×</span>
                   </button>
                   {listOpen && results.length > 0 && (
                     <div className="lp-resultsdropdown">
                       {results.map((f, i) => {
-                        const name = f.properties?.name || f.properties?.street || "Unnamed";
-                        const area = f.properties?.city || f.properties?.state || f.properties?.county || "";
+                        const name =
+                          f.properties?.name ||
+                          f.properties?.street ||
+                          "Unnamed";
+                        const area =
+                          f.properties?.city ||
+                          f.properties?.state ||
+                          f.properties?.county ||
+                          "";
                         return (
                           <div
                             key={i}
@@ -731,13 +783,21 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                                 handleSelectResult(f);
                               }
                             }}
-                            style={{ background: i === highlight ? "#f1f5f9" : undefined }}
-                            onMouseEnter={() => setHighlight(i)}
-                          >
-                            <span className="lp-resultpin">{featureIcon(classifyFeature(f))}</span>
+                            style={{
+                              background:
+                                i === highlight ? "#f1f5f9" : undefined,
+                            }}
+                            onMouseEnter={() => setHighlight(i)}>
+                            <span className="lp-resultpin">
+                              {featureIcon(classifyFeature(f))}
+                            </span>
                             <div>
                               <div className="lp-resultname">{name}</div>
-                              {featureSecondLine(f) && <div className="lp-resultarea">{featureSecondLine(f)}</div>}
+                              {featureSecondLine(f) && (
+                                <div className="lp-resultarea">
+                                  {featureSecondLine(f)}
+                                </div>
+                              )}
                             </div>
                           </div>
                         );
@@ -746,20 +806,52 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                     </div>
                   )}
                   {searching && (
-                    <div style={{ padding: "4px 10px", fontSize: "0.75rem", color: "#6b7280" }}>Loading…</div>
+                    <div
+                      style={{
+                        padding: "4px 10px",
+                        fontSize: "0.75rem",
+                        color: "#6b7280",
+                      }}>
+                      Loading…
+                    </div>
                   )}
                   {noResults && !searching && !listOpen && (
-                    <div style={{ padding: "4px 10px", fontSize: "0.75rem", color: "#6b7280" }}>No results</div>
+                    <div
+                      style={{
+                        padding: "4px 10px",
+                        fontSize: "0.75rem",
+                        color: "#6b7280",
+                      }}>
+                      No results
+                    </div>
                   )}
                   {searchError && !searching && !listOpen && (
-                    <div style={{ padding: "4px 10px", fontSize: "0.75rem", color: "#b91c1c" }}>{searchError}</div>
+                    <div
+                      style={{
+                        padding: "4px 10px",
+                        fontSize: "0.75rem",
+                        color: "#b91c1c",
+                      }}>
+                      {searchError}
+                    </div>
                   )}
                 </>
               )}
             </div>
 
             {mode === "satellite" && ARCGIS_KEY && (
-              <div style={{ position: "absolute", bottom: 4, left: 10, zIndex: 5, fontSize: "0.625rem", color: "#6b7280", background: "rgba(255,255,255,0.7)", padding: "2px 6px", borderRadius: 4 }}>
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: 4,
+                  left: 10,
+                  zIndex: 5,
+                  fontSize: "0.625rem",
+                  color: "#6b7280",
+                  background: "rgba(255,255,255,0.7)",
+                  padding: "2px 6px",
+                  borderRadius: 4,
+                }}>
                 Powered by Esri
               </div>
             )}
@@ -767,7 +859,11 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
             <button
               type="button"
               aria-label="Close"
-              onClick={(e) => { e.stopPropagation(); if (document.fullscreenElement) document.exitFullscreen?.(); handleCancel(); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (document.fullscreenElement) document.exitFullscreen?.();
+                handleCancel();
+              }}
               style={{
                 position: "absolute",
                 top: 10,
@@ -785,12 +881,21 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                 boxShadow: "0 0 0 2px rgba(0,0,0,0.1)",
                 cursor: "pointer",
                 color: "#111827",
-              }}
-            >
+              }}>
               ✕
             </button>
 
-            <div style={{ position: "absolute", top: 156, right: 10, zIndex: 5, display: "flex", flexDirection: "column", gap: 8 }} onClick={(e) => e.stopPropagation()}>
+            <div
+              style={{
+                position: "absolute",
+                top: 156,
+                right: 10,
+                zIndex: 5,
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+              }}
+              onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
                 aria-label="Use my location"
@@ -809,9 +914,12 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                   boxShadow: "0 0 0 2px rgba(0,0,0,0.1)",
                   cursor: locating ? "wait" : "pointer",
                   color: "#111827",
-                }}
-              >
-                {locating ? "…" : <i className="hgi-stroke hgi-gps-01" aria-hidden="true" />}
+                }}>
+                {locating ? (
+                  "…"
+                ) : (
+                  <i className="hgi-stroke hgi-gps-01" aria-hidden="true" />
+                )}
               </button>
 
               {canConfirm && (
@@ -819,7 +927,10 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                   type="button"
                   aria-label="Confirm location"
                   title="Confirm location"
-                  onClick={(e) => { e.stopPropagation(); handleConfirm(); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleConfirm();
+                  }}
                   style={{
                     width: 29,
                     height: 29,
@@ -833,8 +944,7 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                     boxShadow: "0 0 0 2px rgba(0,0,0,0.1)",
                     cursor: "pointer",
                     color: "#fff",
-                  }}
-                >
+                  }}>
                   <i className="hgi-stroke hgi-tick-02" aria-hidden="true" />
                 </button>
               )}
@@ -861,14 +971,23 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                   boxShadow: "0 0 0 2px rgba(0,0,0,0.1)",
                   cursor: "pointer",
                   color: "#111827",
-                }}
-              >
+                }}>
                 <i className="hgi-stroke hgi-full-screen" aria-hidden="true" />
               </button>
             </div>
 
             {ARCGIS_KEY && (
-              <div style={{ position: "absolute", bottom: 12, left: 12, zIndex: 5, display: "flex", alignItems: "center", gap: 6 }} onClick={(e) => e.stopPropagation()}>
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: 12,
+                  left: 12,
+                  zIndex: 5,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+                onClick={(e) => e.stopPropagation()}>
                 <button
                   type="button"
                   onClick={mode === "map" ? switchToSatellite : switchToMap}
@@ -882,22 +1001,67 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
                     padding: 0,
                     cursor: "pointer",
                     position: "relative",
-                    background: mode === "map"
-                      ? (tileUrl ? `url(${tileUrl}) center/cover` : "#94a3b8")
-                      : "linear-gradient(135deg,#e2e8f0,#cbd5e1)",
+                    background:
+                      mode === "map"
+                        ? tileUrl
+                          ? `url(${tileUrl}) center/cover`
+                          : "#94a3b8"
+                        : "linear-gradient(135deg,#e2e8f0,#cbd5e1)",
                     boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
-                  }}
-                >
-                  <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, transparent 40%, rgba(0,0,0,0.7) 100%)" }} />
-                  {mode === "satellite" && (
-                    mapSnapshot ? (
-                      <img src={mapSnapshot} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                  }}>
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background:
+                        "linear-gradient(to bottom, transparent 40%, rgba(0,0,0,0.7) 100%)",
+                    }}
+                  />
+                  {mode === "satellite" &&
+                    (mapSnapshot ? (
+                      <img
+                        src={mapSnapshot}
+                        alt=""
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                        }}
+                      />
                     ) : (
-                      <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: "1.25rem" }}>🗺️</div>
-                    )
-                  )}
-                  <span style={{ position: "absolute", bottom: 6, left: 6, right: 6, display: "flex", alignItems: "center", gap: 3, fontSize: "0.625rem", fontWeight: 600, color: "#fff", textShadow: "0 1px 2px rgba(0,0,0,0.6)" }}>
-                    <i className="hgi-stroke hgi-layers-01" aria-hidden="true" />
+                      <div
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "#fff",
+                          fontSize: "1.25rem",
+                        }}>
+                        🗺️
+                      </div>
+                    ))}
+                  <span
+                    style={{
+                      position: "absolute",
+                      bottom: 6,
+                      left: 6,
+                      right: 6,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 3,
+                      fontSize: "0.625rem",
+                      fontWeight: 600,
+                      color: "#fff",
+                      textShadow: "0 1px 2px rgba(0,0,0,0.6)",
+                    }}>
+                    <i
+                      className="hgi-stroke hgi-layers-01"
+                      aria-hidden="true"
+                    />
                     {mode === "map" ? "Satellite" : "Map"}
                   </span>
                 </button>
@@ -907,14 +1071,24 @@ export default function LocationPicker({ open, value, onConfirm, onClose }) {
             {(message || searchError) && (
               <div className="lp-msg" onClick={(e) => e.stopPropagation()}>
                 {message && (
-                  <span style={{ fontSize: "0.6875rem", color: "#b91c1c", fontFamily: "var(--font-geist-mono)", background: "#fff", padding: "2px 6px", borderRadius: 4, border: "1px solid #fecaca", display: "block", marginBottom: 4 }}>
+                  <span
+                    style={{
+                      fontSize: "0.6875rem",
+                      color: "#b91c1c",
+                      fontFamily: "var(--font-geist-mono)",
+                      background: "#fff",
+                      padding: "2px 6px",
+                      borderRadius: 4,
+                      border: "1px solid #fecaca",
+                      display: "block",
+                      marginBottom: 4,
+                    }}>
                     {message}
                   </span>
                 )}
               </div>
             )}
           </div>
-
         </div>
       </div>
     </>
