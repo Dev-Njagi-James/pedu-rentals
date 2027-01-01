@@ -154,6 +154,16 @@ export default function PropertyDetails({ listing }) {
   const [locationRef, locationVisible] = useRevealOnScroll();
   const [reviewsRef, reviewsVisible] = useRevealOnScroll();
 
+  const mapWrapRef = useRef(null);
+  const [canFullscreen, setCanFullscreen] = useState(false);
+  useEffect(() => {
+    setCanFullscreen(Boolean(document.fullscreenEnabled));
+  }, []);
+  const toggleMapFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else mapWrapRef.current?.requestFullscreen();
+  };
+
   const ward_location = contact?.ward_location ?? null;
   const phone_number = contact?.phone_number ?? null;
   const property_location = contact?.location_url ?? null;
@@ -729,7 +739,14 @@ export default function PropertyDetails({ listing }) {
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>Location</h2>
 
-        <div className={styles.mapWrap}>
+        <div ref={mapWrapRef} className={styles.mapWrap}>
+          {canFullscreen && contactStatus === "ok" &&
+            ["url", "coords"].includes(parseLocation(property_location)?.type) && (
+            <button type="button" className={styles.mapFsBtn}
+              onClick={toggleMapFullscreen} aria-label="Toggle full screen">
+              <i className="hgi-stroke hgi-full-screen" aria-hidden="true" />
+            </button>
+          )}
           {contactStatus === "ok" ? (
             <>
               {(parseLocation(property_location)?.type === "url") && (
